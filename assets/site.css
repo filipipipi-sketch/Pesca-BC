@@ -319,3 +319,7 @@ a{color:var(--sea)}
 .av-rate input:checked~label,.av-rate label:hover,.av-rate label:hover~label{color:#f2a516}.av-rate input:focus-visible+label{outline:3px solid var(--sea);outline-offset:1px;border-radius:6px}
 .cap-form select#avCad{margin-bottom:14px}
 .mc-nota{display:flex;align-items:center;gap:4px;margin:4px 0 6px;font-size:13px}.mc-nota .stars{font-size:15px}.mc-nota span:last-child{color:var(--mute)}
+
+.mc-pin-conf{opacity:.85}
+.leaflet-tooltip.mc-label{background:#0c1d26e6;color:#fff;border:0;border-radius:999px;padding:3px 10px;font:700 13px Barlow,sans-serif;box-shadow:0 2px 6px #0006}.leaflet-tooltip.mc-label::before{display:none}
+.mc-vento{justify-content:flex-end}
