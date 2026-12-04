@@ -6,7 +6,9 @@
   const C = window.PD_SUPABASE;
   const foto = path => C.url + '/storage/v1/object/public/fotos/' + path;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const nomeEsp = id => (ESP.find(e => e.id === id) || (window.PD_TODAS_ESPECIES || []).find(e => e.id === id) || { nome: id }).nome;
+  const nomeEsp0 = id => (ESP.find(e => e.id === id) || (window.PD_TODAS_ESPECIES || []).find(e => e.id === id) || { nome: id }).nome;
+  const nomeEsp = c => c.especie_nome || nomeEsp0(c.especie_id);
+  const iscaTxt = c => { const t = c.tipo_isca === 'artificial' ? 'Isca artificial' : c.tipo_isca === 'natural' ? 'Isca natural' : 'Isca'; return c.isca ? t + ': ' + esc(c.isca) : (c.tipo_isca ? t : ''); };
   const data = s => new Date(s).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
   const minhasConf = new Set();
 
@@ -16,12 +18,12 @@
 
   function card(c, pend) {
     const conf = c.status === 'confirmada' ? '<span class="cap-selo">✓ Confirmada</span>' : '';
-    const det = [c.isca && 'Isca: ' + esc(c.isca), c.montagem && 'Montagem: ' + esc(c.montagem), c.solto && 'Solto de volta'].filter(Boolean).join(' · ');
+    const det = [iscaTxt(c), c.montagem && 'Montagem: ' + esc(c.montagem), c.solto && 'Solto de volta'].filter(Boolean).join(' · ');
     let acao = '';
     if (pend) acao = `<span class="cap-pend">${c.privacidade === 'privada' ? 'Só você vê' : c.status === 'recusada' ? 'Recusada pela moderação' : 'Aguardando aprovação'}</span>`;
     else if (A.user && A.perfil && c.apelido !== A.perfil.apelido) {
       const j = minhasConf.has(c.id);
-      acao = `<button type="button" class="pd-btn cap-conf${j ? ' on' : ''}" data-id="${c.id}" ${j ? 'disabled' : ''}>${j ? '✓ Você confirmou' : 'Confirmo: é ' + esc(nomeEsp(c.especie_id).toLowerCase())}</button>`;
+      acao = `<button type="button" class="pd-btn cap-conf${j ? ' on' : ''}" data-id="${c.id}" ${j ? 'disabled' : ''}>${j ? '✓ Você confirmou' : 'Confirmo: é ' + esc(nomeEsp(c).toLowerCase())}</button>`;
     }
     const n = c.confirmacoes ? `<span class="meta">${c.confirmacoes} confirmação${c.confirmacoes > 1 ? 'ões' : ''}</span>` : '';
     const mod = A.perfil && ['dono', 'moderador'].includes(A.perfil.papel);
@@ -29,8 +31,8 @@
     if (A.user && (meu || mod)) acao += `<button type="button" class="pd-btn cap-edit" data-id="${c.id}">Editar</button>`;
     else if (A.user && !pend) acao += `<button type="button" class="cap-den" data-id="${c.id}">Denunciar</button>`;
     const motivo = pend && c.status === 'recusada' && c.motivo_recusa ? `<p class="cap-motivo"><b>Motivo:</b> ${esc(c.motivo_recusa)}. Edite para enviar de novo.</p>` : '';
-    return `<article class="cap"><a href="${foto(c.foto_path)}" target="_blank" rel="noopener"><img src="${foto(c.foto_path)}" alt="${esc(nomeEsp(c.especie_id))} capturado no ponto" loading="lazy"></a>
-<div class="cap-b"><div class="cap-h"><b>${esc(nomeEsp(c.especie_id))}</b>${conf}</div>
+    return `<article class="cap"><a href="${foto(c.foto_path)}" target="_blank" rel="noopener"><img src="${foto(c.foto_path)}" alt="${esc(nomeEsp(c))} capturado no ponto" loading="lazy"></a>
+<div class="cap-b"><div class="cap-h"><b>${esc(nomeEsp(c))}</b>${conf}</div>
 <span class="meta">${pend ? 'Sua captura' : 'por ' + esc(c.apelido)} · ${data(c.capturado_em)}</span>
 ${c.observacao ? `<p class="cap-obs">${esc(c.observacao)}</p>` : ''}${det ? `<p>${det}</p>` : ''}${motivo}<div class="cap-a">${acao}${n}</div></div></article>`;
   }

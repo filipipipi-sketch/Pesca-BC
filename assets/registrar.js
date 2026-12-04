@@ -24,11 +24,24 @@
     const o = p => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(p.nome)} · ${esc(p.cidade)}</option>`;
     return `<option value="">Escolha o ponto</option><optgroup label="Pontos oficiais">${of.map(o).join('')}</optgroup>${conf.length ? `<optgroup label="A confirmar">${conf.map(o).join('')}</optgroup>` : ''}`;
   }
+  // Espécie: campo livre com sugestões (as conhecidas + as que a comunidade já escreveu)
+  const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  let usadas = [];
+  A.rest('especies_usadas?select=nome&order=vezes.desc&limit=200').then(r => { usadas = (r || []).map(x => x.nome); }).catch(() => {});
   function opcoesEspecie(pontoId) {
     const p = PTS.find(x => x.id === pontoId), daqui = p ? p.especies : [];
-    const ord = ESP.filter(e => daqui.includes(e.id)).concat(ESP.filter(e => !daqui.includes(e.id)));
-    return ord.map(e => `<option value="${esc(e.id)}">${esc(e.nome)}</option>`).join('');
+    const nomes = ESP.filter(e => daqui.includes(e.id)).concat(ESP.filter(e => !daqui.includes(e.id))).map(e => e.nome);
+    usadas.forEach(n => { if (!nomes.some(x => norm(x) === norm(n))) nomes.push(n); });
+    return nomes.map(n => `<option value="${esc(n)}">`).join('');
   }
+  // devolve {especie_id, especie_nome}: conhecida vira código; o resto fica como escrito
+  function resolverEspecie(txt) {
+    const t = txt.trim().replace(/\s+/g, ' '), k = norm(t);
+    const e = ESP.find(x => norm(x.nome) === k || norm(x.id) === k);
+    if (e) return { especie_id: e.id, especie_nome: null };
+    return { especie_id: 'outro', especie_nome: t.charAt(0).toUpperCase() + t.slice(1) };
+  }
+  window.PDEspecie = { nome: c => c.especie_nome || ((ESP.find(e => e.id === c.especie_id) || {}).nome) || c.especie_id, norm };
 
   function abrir(pontoId, cap) {
     if (!A.user) { A.open('Entre para registrar suas capturas.'); return; }
@@ -43,9 +56,10 @@
 <div class="cf-ponto"><select id="cfPonto" required>${opcoesPonto(pontoId)}</select><button type="button" class="pd-btn" id="cfPerto">📍 Estou aqui</button></div>
 <label for="cfFoto">${ed ? 'Trocar a foto (opcional)' : 'Foto do peixe'}</label><input id="cfFoto" type="file" accept="image/*"${ed ? '' : ' required'}>
 <div class="cf-prev" id="cfPrev"${ed ? '' : ' hidden'}>${ed ? `<img src="${FOTO(ed.foto_path)}" alt="Foto atual">` : ''}</div>
-<label for="cfEsp">Espécie</label><select id="cfEsp" required>${opcoesEspecie(pontoId)}</select>
+<label for="cfEsp">Peixe</label><input id="cfEsp" list="cfEspLista" required maxlength="60" autocomplete="off" placeholder="Escreva o peixe: robalo, pampo, sargo…"><datalist id="cfEspLista">${opcoesEspecie(pontoId)}</datalist>
+<fieldset class="cf-isca"><legend>Tipo de isca</legend><label class="cf-chk"><input type="radio" name="tipoIsca" value="natural"${ed && ed.tipo_isca === 'natural' ? ' checked' : ''}> Natural</label><label class="cf-chk"><input type="radio" name="tipoIsca" value="artificial"${ed && ed.tipo_isca === 'artificial' ? ' checked' : ''}> Artificial</label></fieldset>
 <label for="cfData">Quando</label><input id="cfData" type="datetime-local" required value="${ed ? local(ed.capturado_em) : agora}" max="${agora}">
-<div class="cf-2"><div><label for="cfIsca">Isca (opcional)</label><input id="cfIsca" maxlength="80" placeholder="camarão vivo, jig…" value="${esc(ed && ed.isca || '')}"></div>
+<div class="cf-2"><div><label for="cfIsca">Qual isca (opcional)</label><input id="cfIsca" maxlength="80" placeholder="camarão vivo, jig, meia-água…" value="${esc(ed && ed.isca || '')}"></div>
 <div><label for="cfMont">Montagem (opcional)</label><input id="cfMont" maxlength="80" placeholder="chicote, cabeça de jig…" value="${esc(ed && ed.montagem || '')}"></div></div>
 <label for="cfObs">Descrição (opcional)</label><textarea id="cfObs" maxlength="500" rows="3" placeholder="Como foi: maré, horário, tamanho, a briga…">${esc(ed && ed.observacao || '')}</textarea>
 <label class="cf-chk"><input type="checkbox" id="cfSolto"${ed && ed.solto ? ' checked' : ''}> Soltei o peixe de volta</label>
@@ -63,7 +77,7 @@
     const f = bg.querySelector('form'), msg = bg.querySelector('.au-msg'), bt = f.querySelector('button[type=submit]');
     let pos = null;
     if (ed) {
-      f.cfEsp.value = ed.especie_id;
+      f.cfEsp.value = PDEspecie.nome(ed);
       const pr = f.querySelector(`[name=priv][value=${ed.privacidade}]`); if (pr) pr.checked = true;
       bg.querySelector('#cfApagar').onclick = async () => {
         if (!confirm('Apagar esta captura? A foto também será apagada e não dá para desfazer.')) return;
@@ -76,7 +90,7 @@
     }
     (pontoId ? f.cfFoto : f.cfPonto).focus();
 
-    f.cfPonto.onchange = () => { f.cfEsp.innerHTML = opcoesEspecie(f.cfPonto.value); };
+    f.cfPonto.onchange = () => { bg.querySelector('#cfEspLista').innerHTML = opcoesEspecie(f.cfPonto.value); };
     bg.querySelector('#cfPerto').onclick = () => {
       if (!navigator.geolocation) { msg.textContent = 'Este aparelho não informa a localização.'; return; }
       msg.className = 'au-msg'; msg.textContent = 'Procurando o ponto mais perto…';
@@ -111,7 +125,7 @@
         }
         msg.textContent = 'Salvando…';
         const priv = f.querySelector('[name=priv]:checked').value, exata = priv === 'publica' && pos;
-        const row = { ponto_id: P.id, observacao: f.cfObs.value.trim() || null, especie_id: f.cfEsp.value, foto_path: path,
+        const row = { ponto_id: P.id, observacao: f.cfObs.value.trim() || null, ...resolverEspecie(f.cfEsp.value), tipo_isca: (f.querySelector('[name=tipoIsca]:checked') || {}).value || null, foto_path: path,
           capturado_em: new Date(f.cfData.value).toISOString(), isca: f.cfIsca.value.trim() || null, montagem: f.cfMont.value.trim() || null,
           solto: f.cfSolto.checked, privacidade: priv, lat: exata ? pos.latitude : P.lat, lon: exata ? pos.longitude : P.lon };
         if (!ed) row.usuario_id = A.user.id;
