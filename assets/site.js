@@ -24,17 +24,21 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 /* menu */
 const mb=$('.menu-btn'),nav=$('.nav');
 if(mb&&nav){mb.addEventListener('click',()=>{const o=nav.classList.toggle('open');mb.setAttribute('aria-expanded',o);});}
-/* área de banners */
-const bz=$('#bannerzone');
-if(bz&&PD_BANNERS.length){
-  bz.innerHTML=`<p class="lbl">Patrocinado</p><div class="bz"><div class="bz-track">${PD_BANNERS.map(b=>`<div class="bz-item" data-id="${b.id}">${b.html}</div>`).join('')}</div>${PD_BANNERS.length>1?`<div class="bz-dots">${PD_BANNERS.map((b,i)=>`<button type="button" aria-label="Banner ${i+1}" aria-current="${i===0}"></button>`).join('')}</div>`:''}</div>`;
+/* área de banners (faixa abaixo do menu). Banners vendidos no Painel entram por PDBannerZone.adicionar() */
+const bz=$('#bannerzone');let bzTimer=null;
+function montarBZ(L){
+  if(!bz||!L.length)return;clearInterval(bzTimer);
+  bz.innerHTML=`<p class="lbl">Patrocinado</p><div class="bz"><div class="bz-track">${L.map(b=>`<div class="bz-item" data-id="${b.id}">${b.html}</div>`).join('')}</div>${L.length>1?`<div class="bz-dots">${L.map((b,i)=>`<button type="button" aria-label="Banner ${i+1}" aria-current="${i===0}"></button>`).join('')}</div>`:''}</div>`;
   const tr=bz.querySelector('.bz-track'),dots=[...bz.querySelectorAll('.bz-dots button')];let cur=0,paused=false;
-  const go=i=>{cur=(i+PD_BANNERS.length)%PD_BANNERS.length;tr.scrollTo({left:tr.clientWidth*cur,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});dots.forEach((d,k)=>d.setAttribute('aria-current',k===cur));};
+  const go=i=>{cur=(i+L.length)%L.length;tr.scrollTo({left:tr.clientWidth*cur,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});dots.forEach((d,k)=>d.setAttribute('aria-current',k===cur));};
   dots.forEach((d,i)=>d.addEventListener('click',()=>go(i)));
   tr.addEventListener('scroll',()=>{const i=Math.round(tr.scrollLeft/tr.clientWidth);if(i!==cur){cur=i;dots.forEach((d,k)=>d.setAttribute('aria-current',k===cur));}},{passive:true});
-  bz.addEventListener('mouseenter',()=>paused=true);bz.addEventListener('mouseleave',()=>paused=false);bz.addEventListener('focusin',()=>paused=true);
-  if(PD_BANNERS.length>1)setInterval(()=>{if(!paused&&!document.hidden)go(cur+1);},PD_CONFIG.BANNER_ROTATE_SECONDS*1000);
+  bz.onmouseenter=()=>paused=true;bz.onmouseleave=()=>paused=false;bz.addEventListener('focusin',()=>paused=true);
+  if(L.length>1)bzTimer=setInterval(()=>{if(!paused&&!document.hidden)go(cur+1);},PD_CONFIG.BANNER_ROTATE_SECONDS*1000);
 }
+let bzLista=PD_BANNERS.slice();montarBZ(bzLista);
+/* banners vendidos entram antes do "Anuncie" da casa */
+window.PDBannerZone={adicionar(items){const casa=bzLista.filter(b=>b.id==='anuncie'),resto=bzLista.filter(b=>b.id!=='anuncie');bzLista=resto.concat(items,casa);montarBZ(bzLista);}};
 /* anúncios: espaços + AdSense após consentimento (LGPD) */
 const C=PD_CONFIG;
 function fillSlots(){

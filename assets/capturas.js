@@ -24,10 +24,15 @@
       acao = `<button type="button" class="pd-btn cap-conf${j ? ' on' : ''}" data-id="${c.id}" ${j ? 'disabled' : ''}>${j ? '✓ Você confirmou' : 'Confirmo: é ' + esc(nomeEsp(c.especie_id).toLowerCase())}</button>`;
     }
     const n = c.confirmacoes ? `<span class="meta">${c.confirmacoes} confirmação${c.confirmacoes > 1 ? 'ões' : ''}</span>` : '';
+    const mod = A.perfil && ['dono', 'moderador'].includes(A.perfil.papel);
+    const meu = A.user && c.usuario_id === A.user.id;
+    if (A.user && (meu || mod)) acao += `<button type="button" class="pd-btn cap-edit" data-id="${c.id}">Editar</button>`;
+    else if (A.user && !pend) acao += `<button type="button" class="cap-den" data-id="${c.id}">Denunciar</button>`;
+    const motivo = pend && c.status === 'recusada' && c.motivo_recusa ? `<p class="cap-motivo"><b>Motivo:</b> ${esc(c.motivo_recusa)}. Edite para enviar de novo.</p>` : '';
     return `<article class="cap"><a href="${foto(c.foto_path)}" target="_blank" rel="noopener"><img src="${foto(c.foto_path)}" alt="${esc(nomeEsp(c.especie_id))} capturado no ponto" loading="lazy"></a>
 <div class="cap-b"><div class="cap-h"><b>${esc(nomeEsp(c.especie_id))}</b>${conf}</div>
 <span class="meta">${pend ? 'Sua captura' : 'por ' + esc(c.apelido)} · ${data(c.capturado_em)}</span>
-${det ? `<p>${det}</p>` : ''}<div class="cap-a">${acao}${n}</div></div></article>`;
+${c.observacao ? `<p class="cap-obs">${esc(c.observacao)}</p>` : ''}${det ? `<p>${det}</p>` : ''}${motivo}<div class="cap-a">${acao}${n}</div></div></article>`;
   }
 
   async function carregar() {
@@ -53,7 +58,22 @@ ${det ? `<p>${det}</p>` : ''}<div class="cap-a">${acao}${n}</div></div></article
     carregar();
   });
 
-  lista.addEventListener('click', async e => {
+  box.addEventListener('click', async e => {
+    const ed = e.target.closest('.cap-edit');
+    if (ed) {
+      ed.disabled = true;
+      try { const r = await A.rest('capturas?select=*&id=eq.' + ed.dataset.id); if (r && r[0]) PDRegistrar.abrir(r[0].ponto_id, r[0]); }
+      catch (err) { alert('Não deu certo: ' + err.message); }
+      ed.disabled = false; return;
+    }
+    const dn = e.target.closest('.cap-den');
+    if (dn) {
+      const motivo = prompt('O que tem de errado nesta captura? (ex.: foto não é de pesca, espécie errada, ponto errado)');
+      if (!motivo || motivo.trim().length < 3) return;
+      try { await A.rest('denuncias', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ usuario_id: A.user.id, alvo_tipo: 'captura', alvo_id: dn.dataset.id, motivo: motivo.trim().slice(0, 500) }) }); dn.textContent = 'Denúncia enviada'; dn.disabled = true; }
+      catch (err) { alert('Não deu certo: ' + err.message); }
+      return;
+    }
     const b = e.target.closest('.cap-conf'); if (!b) return;
     b.disabled = true;
     try {

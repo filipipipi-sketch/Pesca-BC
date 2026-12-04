@@ -109,6 +109,7 @@ def footer(base, scripts=""):
 <script src="{base}assets/auth.js"></script>
 <script>window.PD_PONTOS_MIN={PONTOS_MIN};window.PD_ESPECIES_MIN={ESPECIES_MIN};</script>
 <script src="{base}assets/registrar.js"></script>
+<script src="{base}assets/anuncios.js"></script>
 {scripts}
 </body>
 </html>
@@ -264,6 +265,7 @@ def build_blog():
 </article>
 <aside class="art-side">
 <div class="cardx side-card"><h3>Agora nas barras</h3><p style="margin:0 0 12px;color:var(--mute);font-size:15px">Maré, vento, ondas e a melhor janela de hoje.</p><a class="pd-btn pri" href="../condicoes.html" style="width:100%">Ver condições</a></div>
+<div class="pd-anuncio" data-espaco="artigo"></div>
 {ad("lateral","side")}
 <div class="cardx side-card"><h3>Mais artigos</h3><ul>{"".join(f'<li><a href="{x["slug"]}.html">{E(x["title"])}</a></li>' for x in related)}</ul></div>
 </aside></div>
@@ -429,14 +431,15 @@ def build_mapa():
 <label class="mc-chk"><input type="checkbox" id="mcRasc"> Mostrar pontos a confirmar</label>
 <div class="mc-count" id="mcCount" aria-live="polite"></div>
 <ul class="mc-list" id="mcList"></ul>
-<div class="mc-suggest"><b>Conhece um ponto que não está aqui?</b><span>Em breve, pescadores com login vão poder sugerir pontos e marcar os peixes que já pegaram.</span><a class="pd-btn" href="contato.html">Sugerir por mensagem</a></div>
+<div class="mc-suggest"><b>Conhece um ponto que não está aqui?</b><span>Sugira o ponto com a localização e os peixes que saem. Depois de conferido, ele aparece no mapa.</span><button type="button" class="pd-btn pri" data-sugerir>Sugerir um ponto</button></div>
 </aside>
 <div class="mc-mapwrap"><div id="mapa" class="mc-map" role="region" aria-label="Mapa dos pontos de pesca"></div><div class="mc-legend" id="mcLegend"></div></div>
 </div>
+<div class="pd-anuncio pd-anuncio-largo" data-espaco="mapa"></div>
 {ad("lista")}
 </div></main>
 """
-    s += footer("", data_script() + '<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="assets/mare.js"></script><script src="assets/mapa.js"></script><script src="assets/mapa-camadas.js"></script>')
+    s += footer("", data_script() + '<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="assets/mare.js"></script><script src="assets/mapa.js"></script><script src="assets/mapa-camadas.js"></script><script src="assets/sugerir.js"></script>')
     write("mapa.html", s)
 
 COPY_JS = """<script>{const b=document.getElementById('ptCopy');b&&b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById('ptCoord').textContent);b.textContent='Copiado';}catch(e){b.textContent='Selecione e copie';}setTimeout(()=>b.textContent='Copiar coordenadas',2500);});}</script>"""
@@ -484,6 +487,7 @@ def build_pontos():
 <div class="cardx"><div id="pmap" class="pt-map" role="img" aria-label="Mapa do ponto {E(p["nome"])}"></div>
 <div class="pt-coord"><span>Coordenadas</span><b id="ptCoord">{coords}</b></div>
 <div class="pt-act"><a class="pd-btn pri" href="https://www.google.com/maps/dir/?api=1&amp;destination={p["lat"]},{p["lon"]}" target="_blank" rel="noopener">Como chegar</a><button type="button" class="pd-btn" id="ptCopy">Copiar coordenadas</button></div></div>
+<div class="pd-anuncio" data-espaco="ponto"></div>
 {ad("lateral", "side")}
 <a class="pd-btn" href="../mapa.html#{E(p["id"])}" style="width:100%">← Voltar ao mapa</a>
 </aside></div>
@@ -496,12 +500,24 @@ def build_pontos():
         write(f'pontos/{p["id"]}.html', s)
 
 def build_moderar():
-    s = head("Moderação", "Área de moderação do PescaDicas.", "moderar.html", "", noindex=True)
+    dados = f'<script>window.PD_TODAS_ESPECIES={json.dumps([{"id": e["id"], "nome": e["nome"]} for e in ESPECIES], ensure_ascii=False)};window.PD_PONTOS={json.dumps([{"id": x["id"], "nome": x["nome"]} for x in PONTOS], ensure_ascii=False)};</script>'
+    s = head("Painel", "Painel do PescaDicas.", "painel.html", "", noindex=True)
     s += header("", "")
-    s += """<main id="conteudo"><div class="wrap" style="padding:28px 0 60px"><header class="art-head"><span class="cat">Comunidade</span><h1>Moderação</h1><p class="sub">Aprove as capturas e sugestões antes de aparecerem no site.</p></header><div id="mod"><p class="meta">Carregando…</p></div></div></main>
+    s += """<main id="conteudo"><div class="wrap pn">
+<header class="art-head"><span class="cat">Só para a equipe</span><h1>Painel</h1></header>
+<div id="pnAcesso"><p class="meta">Carregando…</p></div>
+<div id="pnApp" hidden>
+<div class="pn-resumo" id="pnResumo"></div>
+<nav class="tabs pn-tabs" aria-label="Seções do painel"><a href="#aprovacoes" data-pn="aprovacoes">Aprovações</a><a href="#banners" data-pn="banners" data-dono>Banners</a><a href="#usuarios" data-pn="usuarios" data-dono>Usuários</a></nav>
+<section id="pn-aprovacoes" class="pn-sec"><div id="mod"></div></section>
+<section id="pn-banners" class="pn-sec" hidden></section>
+<section id="pn-usuarios" class="pn-sec" hidden></section>
+</div></div></main>
 """
-    s += footer("", f'<script>window.PD_TODAS_ESPECIES={json.dumps([{"id": e["id"], "nome": e["nome"]} for e in ESPECIES], ensure_ascii=False)};window.PD_PONTOS={json.dumps([{"id": x["id"], "nome": x["nome"]} for x in PONTOS], ensure_ascii=False)};</script><script src="assets/moderar.js"></script>')
-    write("moderar.html", s)
+    s += footer("", dados + '<script src="assets/moderar.js"></script><script src="assets/painel.js"></script>')
+    write("painel.html", s)
+    r = head("Painel", "Painel do PescaDicas.", "moderar.html", "", noindex=True) + '<meta http-equiv="refresh" content="0;url=painel.html"><p><a href="painel.html">Ir para o painel</a></p>'
+    write("moderar.html", r)
 
 if __name__ == "__main__":
     build_home(); build_panel(); build_blog(); build_faq(); build_pages(); patch_contact(); build_mapa(); build_pontos(); build_moderar(); build_support()
