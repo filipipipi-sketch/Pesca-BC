@@ -37,7 +37,7 @@ ${c.observacao ? `<p class="cap-obs">“${esc(c.observacao)}”</p>` : '<p class
     box.innerHTML = '<p class="meta">Carregando…</p>';
     try {
       const [cp, sugs, dens] = await Promise.all([
-        A.rest('capturas?select=*,perfis(apelido)&status=eq.pendente&privacidade=neq.privada&order=criado_em.asc'),
+        A.rest('capturas?select=*,perfis!capturas_usuario_id_fkey(apelido)&status=eq.pendente&privacidade=neq.privada&order=criado_em.asc'),
         A.rest('sugestoes?select=*,perfis!sugestoes_usuario_id_fkey(apelido)&status=eq.pendente&order=criado_em.asc'),
         A.rest('denuncias?select=*&status=eq.aberta&order=criado_em.asc')
       ]);
