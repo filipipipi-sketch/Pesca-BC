@@ -1,4 +1,4 @@
-window.PD_REGISTRAR = location.hash === '#registrar';
+window.PD_REGISTRAR = false;
 /* PescaDicas — mapa da comunidade (pontos oficiais) */
 {
 const P = window.PD_PONTOS || [], E = window.PD_ESPECIES || [], BASE = window.PD_BASE || '';
