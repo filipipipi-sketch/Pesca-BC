@@ -39,7 +39,11 @@ def cover(kind):
     return f'<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">{defs}<g filter="url(#g{kind})">{body}</g></svg>'
 
 # ---------- partes comuns ----------
-NAV = [("Início","index.html","inicio"),("Condições","condicoes.html","condicoes"),("Câmeras","condicoes.html#cameras","cameras"),("Artigos","blog/index.html","blog"),("Dúvidas","faq.html","faq"),("Sobre","sobre.html","sobre"),("Contato","contato.html","contato")]
+NAV = [("Início","index.html","inicio"),("Mapa","mapa.html","mapa"),("Condições","condicoes.html","condicoes"),("Câmeras","condicoes.html#cameras","cameras"),("Artigos","blog/index.html","blog"),("Dúvidas","faq.html","faq"),("Contato","contato.html","contato")]
+_DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
+PONTOS = json.load(open(os.path.join(_DATA, "pontos.json"), encoding="utf-8"))
+ESPECIES = json.load(open(os.path.join(_DATA, "especies.json"), encoding="utf-8"))
+TIPO_NOME = {"molhe": "Molhe", "costao": "Costão", "praia": "Praia", "pier": "Píer", "embarcado": "Embarcado"}
 def head(title, desc, path, base, extra="", og="website", jsonld=None, noindex=False):
     full = title if "PescaDicas" in title else f"{title} | PescaDicas"
     ld = "".join(f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False)}</script>' for j in (jsonld or []))
@@ -79,7 +83,7 @@ def footer(base, scripts=""):
 <div class="ft">
 <div><a class="brand" href="{base}index.html"><img src="{base}assets/logo-horizontal-negativo.svg" alt="PescaDicas" height="38"></a>
 <p style="margin:12px 0 0;max-width:36ch">Maré, vento, ondas, câmeras e dicas para pescar nas barras de Balneário Camboriú.</p></div>
-<div><h4>Ferramentas</h4><ul><li><a href="{base}condicoes.html">Condições agora</a></li><li><a href="{base}condicoes.html#semana">Próximos 7 dias</a></li><li><a href="{base}condicoes.html#mapa">Mapa das barras</a></li><li><a href="{base}condicoes.html#cameras">Câmeras ao vivo</a></li></ul></div>
+<div><h4>Ferramentas</h4><ul><li><a href="{base}condicoes.html">Condições agora</a></li><li><a href="{base}condicoes.html#semana">Próximos 7 dias</a></li><li><a href="{base}mapa.html">Mapa da comunidade</a></li><li><a href="{base}condicoes.html#cameras">Câmeras ao vivo</a></li></ul></div>
 <div><h4>PescaDicas</h4><ul><li><a href="{base}blog/index.html">Artigos</a></li><li><a href="{base}faq.html">Dúvidas</a></li><li><a href="{base}sobre.html">Sobre</a></li><li><a href="{base}contato.html">Contato</a></li><li><a href="{base}contato.html#anuncie">Anuncie</a></li><li><a href="{base}mapa-do-site.html">Mapa do site</a></li></ul></div>
 <div><h4>Legal</h4><ul><li><a href="{base}privacidade.html">Privacidade</a></li><li><a href="{base}termos.html">Termos de uso</a></li><li><a href="{base}cookies.html">Cookies</a></li><li><a href="#" data-open-cookies>Preferências de cookies</a></li></ul></div>
 </div>
@@ -101,7 +105,7 @@ ICON = {
 }
 TOOLS = [("Condições agora","Índice de pesca, motivos, vento, maré, ondas e água das duas barras.","condicoes.html","#1f6f8b"),
  ("Próximos 7 dias","Grade hora a hora e a melhor janela de cada dia da semana.","condicoes.html#semana","#2a9d8f"),
- ("Mapa das barras","Setas de vento, maré e corrente, e a cor da água por satélite.","condicoes.html#mapa","#e4572e"),
+ ("Mapa da comunidade","Pontos de pesca de Penha a Bombinhas, com as espécies que saem em cada um.","mapa.html","#e4572e"),
  ("Câmeras ao vivo","Barra Sul e Barra Norte ao vivo, com leitura da cor da água.","condicoes.html#cameras","#0c1d26")]
 def tool_icon(i, c):
     shapes = ['<path d="M6 30c5-7 9-7 14 0s9 7 14 0" /><path d="M22 6v14"/><path d="M16 12l6-6 6 6"/>',
@@ -322,7 +326,7 @@ def build_pages():
 <h2>Conteúdo</h2><p>Os textos e ilustrações do PescaDicas são protegidos. Você pode citar trechos com link para a fonte. As transmissões das câmeras pertencem à BNU.tv; as marcas citadas pertencem aos seus donos.</p>
 <h2>Anúncios</h2><p>Anunciantes são responsáveis pelo conteúdo dos seus anúncios. Conteúdo patrocinado é identificado.</p>
 <h2>Contato</h2><p>{CONTACT_EMAIL}</p></div>''')
-    pages = [("Início","index.html"),("Condições agora","condicoes.html"),("Próximos 7 dias","condicoes.html#semana"),("Mapa das barras","condicoes.html#mapa"),("Câmeras ao vivo","condicoes.html#cameras"),("Artigos","blog/index.html")]+[(a["title"],f"blog/{a['slug']}.html") for a in ARTICLES]+[("Dúvidas","faq.html"),("Sobre","sobre.html"),("Contato","contato.html"),("Privacidade","privacidade.html"),("Cookies","cookies.html"),("Termos de uso","termos.html")]
+    pages = [("Início","index.html"),("Condições agora","condicoes.html"),("Próximos 7 dias","condicoes.html#semana"),("Mapa da comunidade","mapa.html"),("Câmeras ao vivo","condicoes.html#cameras"),("Artigos","blog/index.html")]+[(a["title"],f"blog/{a['slug']}.html") for a in ARTICLES]+[("Dúvidas","faq.html"),("Sobre","sobre.html"),("Contato","contato.html"),("Privacidade","privacidade.html"),("Cookies","cookies.html"),("Termos de uso","termos.html")]
     simple("mapa-do-site.html","","Mapa do site","Todas as páginas do PescaDicas.","Mapa do site","Todas as páginas","",f'<div class="sitemap legal"><ul>{"".join(f"<li><a href={chr(34)}{h}{chr(34)}>{E(n)}</a></li>" for n,h in pages)}</ul></div>')
     simple("404.html","","Página não encontrada","Página não encontrada.","Erro 404","Essa página não existe","Talvez o link tenha mudado. Que tal ver como está o mar?",'<p><a class="pd-btn pri" href="index.html">Voltar ao início</a> <a class="pd-btn" href="condicoes.html">Ver condições</a></p>',noindex=True)
 
@@ -340,7 +344,7 @@ def build_support():
                  ("favicon/favicon.svg","favicon.svg"),("favicon/favicon.ico","favicon.ico"),("favicon/icon-192.png","icon-192.png"),("favicon/icon-512.png","icon-512.png"),("favicon/icon-maskable-512.png","icon-maskable-512.png"),
                  ("favicon/apple-touch-icon.png","apple-touch-icon.png"),("social/compartilhamento-1200x630.png","og.png")]:
         shutil.copy(os.path.join(K, f), os.path.join(OUT, "assets", t))
-    urls = ["", "condicoes.html", "blog/", "faq.html", "sobre.html", "contato.html", "privacidade.html", "cookies.html", "termos.html", "mapa-do-site.html"] + [f"blog/{a['slug']}.html" for a in ARTICLES]
+    urls = ["", "mapa.html"] + [f"pontos/{x['id']}.html" for x in PONTOS if x["situacao"] == "publicado"] + ["condicoes.html", "blog/", "faq.html", "sobre.html", "contato.html", "privacidade.html", "cookies.html", "termos.html", "mapa-do-site.html"] + [f"blog/{a['slug']}.html" for a in ARTICLES]
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{SITE}/{u}</loc><lastmod>{DATE}</lastmod></url>\n" for u in urls) + "</urlset>\n")
     write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
     write("ads.txt", "# Troque pub-0000000000000000 pelo seu ID de editor do AdSense e remova o # da linha abaixo\n# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0\n")
@@ -379,6 +383,94 @@ CONTATO
 - Troque o e-mail em build/build.py (CONTACT_EMAIL) e rode o build.
 """)
 
+# ---------- mapa da comunidade ----------
+LEAFLET = '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">'
+
+def data_script(extra=""):
+    return f'<script>window.PD_PONTOS={json.dumps(PONTOS, ensure_ascii=False)};window.PD_ESPECIES={json.dumps(ESPECIES, ensure_ascii=False)};{extra}</script>'
+
+def build_mapa():
+    pub = [x for x in PONTOS if x["situacao"] == "publicado"]
+    s = head("Mapa da comunidade — pontos de pesca de Penha a Bombinhas",
+             "Mapa dos pontos de pesca de Penha a Bombinhas: molhes, costões e píeres, com as espécies que saem em cada um e as condições ao vivo.",
+             "mapa.html", "", extra=LEAFLET)
+    s += header("", "mapa")
+    s += f"""<main id="conteudo"><div class="wrap">
+<div class="page-head mc-head"><span class="eyebrow">Comunidade</span><h1>Mapa da pesca de Penha a Bombinhas</h1>
+<p class="pd-lead">{len(pub)} pontos oficiais e outros a confirmar. Toque num ponto para ver as espécies que saem ali, as condições agora e como chegar.</p></div>
+<div class="mc-grid">
+<aside class="mc-side" aria-label="Filtros e lista de pontos">
+<label class="mc-lbl" for="mcQ">Buscar ponto</label><input id="mcQ" class="mc-in" type="search" placeholder="Nome ou cidade" autocomplete="off">
+<div class="mc-lbl">Espécie</div><div class="mc-esp" id="mcEsp" role="group" aria-label="Filtrar por espécie"></div>
+<div class="mc-row"><select id="mcTipo" class="mc-in" aria-label="Tipo de ponto"></select><select id="mcCidade" class="mc-in" aria-label="Cidade"></select></div>
+<label class="mc-chk"><input type="checkbox" id="mcRasc"> Mostrar pontos a confirmar</label>
+<div class="mc-count" id="mcCount" aria-live="polite"></div>
+<ul class="mc-list" id="mcList"></ul>
+<div class="mc-suggest"><b>Conhece um ponto que não está aqui?</b><span>Em breve, pescadores com login vão poder sugerir pontos e marcar os peixes que já pegaram.</span><a class="pd-btn" href="contato.html">Sugerir por mensagem</a></div>
+</aside>
+<div class="mc-mapwrap"><div id="mapa" class="mc-map" role="region" aria-label="Mapa dos pontos de pesca"></div><div class="mc-legend" id="mcLegend"></div></div>
+</div>
+{ad("lista")}
+</div></main>
+"""
+    s += footer("", data_script() + '<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="assets/mapa.js"></script>')
+    write("mapa.html", s)
+
+COPY_JS = """<script>{const b=document.getElementById('ptCopy');b&&b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById('ptCoord').textContent);b.textContent='Copiado';}catch(e){b.textContent='Selecione e copie';}setTimeout(()=>b.textContent='Copiar coordenadas',2500);});}</script>"""
+
+def build_pontos():
+    b = "../"
+    esp = {e["id"]: e for e in ESPECIES}
+    for p in PONTOS:
+        conf = p["situacao"] != "publicado"
+        tipo = TIPO_NOME.get(p["tipo"], p["tipo"])
+        es = [esp[i] for i in p["especies"] if i in esp]
+        cards = ""
+        for e in es:
+            link = f'<a href="{b}{e["artigo"]}">Dicas de pesca →</a>' if e["artigo"] else ""
+            cards += (f'<div class="pt-esp" style="--c:{e["cor"]}"><div><b>{E(e["nome"])}</b><i>{E(e["cientifico"])}</i></div>'
+                      f'<p>{E(e["resumo"])}</p><div class="pt-esp-act"><button type="button" class="pd-btn" disabled title="Em breve, com login">Já peguei aqui</button>{link}</div></div>')
+        if not cards:
+            cards = '<p class="pt-none">As espécies deste ponto ainda vão ser definidas.</p>'
+        dicas = "".join(f"<li>{E(d)}</li>" for d in p["dicas"])
+        coords = f'{p["lat"]:.6f}, {p["lon"]:.6f}'
+        desc = f'{p["nome"]} ({tipo}, {p["cidade"]}): ' + (("espécies que saem: " + ", ".join(e["nome"] for e in es) + ". ") if es else "") + "Condições ao vivo, acesso e dicas."
+        warn = '<div class="pt-warn"><b>Ponto a confirmar.</b> A posição é aproximada e as informações ainda vão ser checadas pelo PescaDicas.</div>' if conf else ""
+        cam = f' · <a href="../{p["camera"]}">Câmera ao vivo</a>' if p.get("camera") else ""
+        sec_dicas = f'<section class="pt-sec"><h2 class="pd-h2">Dicas do ponto</h2><ul class="pt-dicas">{dicas}</ul></section>' if dicas else ""
+        sec_acesso = f'<section class="pt-sec"><h2 class="pd-h2">Acesso</h2><p>{E(p["acesso"])}</p></section>' if p["acesso"] else ""
+        s = head(f'{p["nome"]} — ponto de pesca em {p["cidade"]}', desc, f'pontos/{p["id"]}.html', b, extra=LEAFLET, noindex=conf)
+        s += header(b, "mapa")
+        s += f"""<main id="conteudo"><div class="wrap">
+<nav class="crumbs" aria-label="Você está em"><a href="../index.html">Início</a> › <a href="../mapa.html">Mapa</a> › {E(p["nome"])}</nav>
+<header class="art-head"><span class="cat">{tipo} · {E(p["cidade"])}</span><h1>{E(p["nome"])}</h1><p class="sub">{E(p["descricao"])}</p></header>
+{warn}
+<div class="art-grid pt-grid">
+<div>
+<section class="pt-sec"><h2 class="pd-h2">Espécies que saem aqui</h2><div class="pt-esps">{cards}</div></section>
+<section class="pt-sec"><div class="sechead" style="margin-bottom:12px"><h2 class="pd-h2" style="margin:0">Condições agora</h2><span class="meta" id="pcondTime"></span></div>
+<div class="pc" id="pcond"><p>Carregando…</p></div>
+<p class="meta">Maré calculada pela tábua do Porto de Itajaí. <a href="../condicoes.html">Painel completo com índice de pesca e 7 dias</a>{cam}</p></section>
+{sec_dicas}
+{sec_acesso}
+<section class="pt-sec"><h2 class="pd-h2">Capturas da comunidade</h2><div class="pt-soon"><b>Em breve</b><span>Pescadores com login vão poder registrar capturas com foto aqui, e a comunidade confirma.</span></div></section>
+<div class="pt-safe"><b>Segurança:</b> com ondas acima de 2 m ou rajadas fortes, evite pedras e a ponta de molhes. <a href="../blog/seguranca-no-molhe-e-no-costao.html">Guia de segurança no costão</a></div>
+</div>
+<aside class="pt-side">
+<div class="cardx"><div id="pmap" class="pt-map" role="img" aria-label="Mapa do ponto {E(p["nome"])}"></div>
+<div class="pt-coord"><span>Coordenadas</span><b id="ptCoord">{coords}</b></div>
+<div class="pt-act"><a class="pd-btn pri" href="https://www.google.com/maps/dir/?api=1&amp;destination={p["lat"]},{p["lon"]}" target="_blank" rel="noopener">Como chegar</a><button type="button" class="pd-btn" id="ptCopy">Copiar coordenadas</button></div></div>
+{ad("lateral", "side")}
+<a class="pd-btn" href="../mapa.html#{E(p["id"])}" style="width:100%">← Voltar ao mapa</a>
+</aside></div>
+</div></main>
+"""
+        extra_js = (f'<script>window.PD_PONTO={json.dumps({"lat": p["lat"], "lon": p["lon"]})};</script>'
+                    f'<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>'
+                    f'<script src="{b}assets/mare.js"></script><script src="{b}assets/ponto.js"></script>' + COPY_JS)
+        s += footer(b, extra_js)
+        write(f'pontos/{p["id"]}.html', s)
+
 if __name__ == "__main__":
-    build_home(); build_panel(); build_blog(); build_faq(); build_pages(); patch_contact(); build_support()
+    build_home(); build_panel(); build_blog(); build_faq(); build_pages(); patch_contact(); build_mapa(); build_pontos(); build_support()
     print("ok")

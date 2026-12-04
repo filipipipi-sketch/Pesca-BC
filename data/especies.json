@@ -1,0 +1,20 @@
+[
+  {"id": "robalo", "nome": "Robalo", "cientifico": "Centropomus spp.", "cor": "#1f6f8b",
+   "resumo": "Peixe de barra e estuário. Na região aparecem o robalo-flecha, maior, e o robalo-peva. Caça perto de pedras e na correnteza da vazante.",
+   "artigo": "blog/robalo-na-barra-sul-mare-horario-e-iscas.html"},
+  {"id": "espada", "nome": "Peixe-espada", "cientifico": "Trichiurus lepturus", "cor": "#5a6f78",
+   "resumo": "Corpo longo e prateado em forma de fita, boca com dentes grandes. Comum à noite em molhes e píeres. Use líder de aço ou fluorcarbono grosso.",
+   "artigo": ""},
+  {"id": "bagre", "nome": "Bagre", "cientifico": "Genidens spp.", "cor": "#8a6f3a",
+   "resumo": "Peixe de fundo, frequente em barras e na saída de rios. Cuidado com os ferrões das nadadeiras ao manusear.",
+   "artigo": ""},
+  {"id": "anchova", "nome": "Anchova", "cientifico": "Pomatomus saltatrix", "cor": "#2a9d8f",
+   "resumo": "Predador de água mais fria que costuma aparecer com as frentes frias nos meses frios. Dentes afiados: use líder reforçado.",
+   "artigo": "blog/frente-fria-e-anchova-no-molhe.html"},
+  {"id": "tainha", "nome": "Tainha", "cientifico": "Mugil liza", "cor": "#6c8ebf",
+   "resumo": "Peixe de cardume muito tradicional em Santa Catarina, com safra no outono e inverno.",
+   "artigo": ""},
+  {"id": "corvina", "nome": "Corvina", "cientifico": "Micropogonias furnieri", "cor": "#b7791f",
+   "resumo": "Peixe de fundo de praia e barra, pescado com isca natural como camarão e minhoca-de-praia.",
+   "artigo": ""}
+]
