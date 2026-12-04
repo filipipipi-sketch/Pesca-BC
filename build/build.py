@@ -91,6 +91,7 @@ def footer(base, scripts=""):
 </div></footer>
 <div class="cookie" id="cookie" role="dialog" aria-label="Cookies"><p>Usamos cookies para medir o uso do site e exibir anúncios, inclusive do Google. Você escolhe se os anúncios podem ser personalizados. <a href="{base}cookies.html">Saiba mais</a>.</p><div class="row"><button class="ok" type="button" data-c="all">Aceitar todos</button><button type="button" data-c="essential">Só essenciais</button></div></div>
 <script src="{base}assets/site.js"></script>
+<script src="{base}assets/auth.js"></script>
 {scripts}
 </body>
 </html>
@@ -307,9 +308,10 @@ def build_pages():
     pol = f'''<div class="legal">
 <p>Última atualização: {br_date(DATE)}.</p>
 <h2>Quem somos</h2><p>Este site, PescaDicas ({SITE}), oferece informações de condições de pesca e conteúdos sobre pesca. Contato: {CONTACT_EMAIL}.</p>
-<h2>Dados que coletamos</h2><p>Não pedimos cadastro. Guardamos no seu próprio navegador (localStorage) suas preferências, como barra escolhida, tipo de pescaria, unidade do vento, pontos das câmeras e os últimos dados carregados, para o site funcionar sem internet. Esses dados não são enviados para nós.</p>
+<h2>Dados que coletamos</h2><p>Para ver as condições e os artigos, não pedimos cadastro. Guardamos no seu próprio navegador (localStorage) suas preferências, como barra escolhida, tipo de pescaria, unidade do vento, pontos das câmeras e os últimos dados carregados, para o site funcionar sem internet. Esses dados não são enviados para nós.</p>
+<h2>Conta na comunidade</h2><p>Se você decidir entrar, usamos seu e-mail para enviar o link de acesso e identificar sua conta. Guardamos o apelido e a cidade que você informar, as espécies que você marcar como "já peguei" e, quando você registrar, as capturas com foto. O apelido e as marcações aparecem para outros visitantes. A posição exata de uma captura só aparece se você escolher deixá-la pública. As fotos têm os dados de localização (GPS) apagados antes do envio. Esses dados ficam guardados no Supabase, serviço de banco de dados que usamos, e você pode pedir a exclusão da sua conta a qualquer momento.</p>
 <p>Se você nos escrever por e-mail, usamos seu endereço e mensagem só para responder.</p>
-<h2>Serviços de terceiros</h2><p>Para mostrar as condições, o site consulta serviços externos (Open-Meteo, Iowa Environmental Mesonet, NASA GIBS, Esri, OpenStreetMap, BNU.tv, Google Fonts, cdnjs e jsDelivr). Ao fazer isso, seu navegador envia a esses serviços dados técnicos como endereço IP e tipo de navegador.</p>
+<h2>Serviços de terceiros</h2><p>Para mostrar as condições, o site consulta serviços externos (Open-Meteo, Iowa Environmental Mesonet, NASA GIBS, Esri, OpenStreetMap, BNU.tv, Google Fonts, cdnjs, jsDelivr e Supabase). Ao fazer isso, seu navegador envia a esses serviços dados técnicos como endereço IP e tipo de navegador.</p>
 <h2>Publicidade e cookies do Google</h2><p>Usamos o Google AdSense para exibir anúncios. Fornecedores terceiros, incluindo o Google, usam cookies para exibir anúncios com base em visitas anteriores a este e a outros sites. Com o cookie de publicidade, o Google e seus parceiros podem exibir anúncios com base nas suas visitas. Você pode desativar a publicidade personalizada nas <a href="https://adssettings.google.com/" target="_blank" rel="noopener">Configurações de anúncios do Google</a> e saber mais em <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">Como o Google usa dados de sites parceiros</a>.</p>
 <p>Ao entrar no site, você escolhe entre aceitar todos os cookies ou só os essenciais. Com “só essenciais”, os anúncios do Google, se exibidos, não são personalizados. Você pode mudar a escolha a qualquer momento em “Preferências de cookies”, no rodapé.</p>
 <h2>Seus direitos (LGPD)</h2><p>Você pode pedir informações, correção ou exclusão de dados pessoais que tenhamos, escrevendo para {CONTACT_EMAIL}. Dados guardados no seu navegador podem ser apagados limpando os dados do site nas configurações dele.</p>
@@ -349,7 +351,7 @@ def build_support():
     write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
     write("ads.txt", "# Troque pub-0000000000000000 pelo seu ID de editor do AdSense e remova o # da linha abaixo\n# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0\n")
     write("manifest.webmanifest", json.dumps({"name":"PescaDicas","short_name":"PescaDicas","start_url":"./condicoes.html","display":"standalone","background_color":"#0c1d26","theme_color":"#0c1d26","lang":"pt-BR","icons":[{"src":"assets/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"assets/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"assets/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}, ensure_ascii=False))
-    write("sw.js", """const C='pescadicas-v1';
+    write("sw.js", """const C='pescadicas-v2';
 const CORE=['./','index.html','condicoes.html','faq.html','blog/index.html','assets/site.css','assets/site.js','assets/mare.js','assets/home.js','assets/logo-icon.svg','assets/icon-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)).catch(()=>{}));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim();});
@@ -429,7 +431,7 @@ def build_pontos():
         for e in es:
             link = f'<a href="{b}{e["artigo"]}">Dicas de pesca →</a>' if e["artigo"] else ""
             cards += (f'<div class="pt-esp" style="--c:{e["cor"]}"><div><b>{E(e["nome"])}</b><i>{E(e["cientifico"])}</i></div>'
-                      f'<p>{E(e["resumo"])}</p><div class="pt-esp-act"><button type="button" class="pd-btn" disabled title="Em breve, com login">Já peguei aqui</button>{link}</div></div>')
+                      f'<p>{E(e["resumo"])}</p><div class="pt-esp-act"><button type="button" class="pd-btn jp" data-esp="{e["id"]}" aria-pressed="false">Já peguei aqui</button>{link}</div><span class="jp-n meta" data-esp="{e["id"]}"></span></div>')
         if not cards:
             cards = '<p class="pt-none">As espécies deste ponto ainda vão ser definidas.</p>'
         dicas = "".join(f"<li>{E(d)}</li>" for d in p["dicas"])
@@ -465,9 +467,9 @@ def build_pontos():
 </aside></div>
 </div></main>
 """
-        extra_js = (f'<script>window.PD_PONTO={json.dumps({"lat": p["lat"], "lon": p["lon"]})};</script>'
+        extra_js = (f'<script>window.PD_PONTO={json.dumps({"id": p["id"], "lat": p["lat"], "lon": p["lon"]})};</script>'
                     f'<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>'
-                    f'<script src="{b}assets/mare.js"></script><script src="{b}assets/ponto.js"></script>' + COPY_JS)
+                    f'<script src="{b}assets/mare.js"></script><script src="{b}assets/ponto.js"></script><script src="{b}assets/japeguei.js"></script>' + COPY_JS)
         s += footer(b, extra_js)
         write(f'pontos/{p["id"]}.html', s)
 
