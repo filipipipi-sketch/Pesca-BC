@@ -6,9 +6,9 @@ const TIPOS = {molhe:{n:'Molhe',c:'#1f6f8b'}, costao:{n:'Costão',c:'#0c1d26'}, 
 const esp = id => E.find(e => e.id === id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $ = id => document.getElementById(id);
-const st = {esp:'', tipo:'', cidade:'', q:'', rasc:true};
-try { const s = JSON.parse(localStorage.getItem('pd_mapa') || 'null'); if (s) Object.assign(st, s); } catch(e) {}
-const save = () => { try { localStorage.setItem('pd_mapa', JSON.stringify(st)); } catch(e) {} };
+const st = {esp:'', tipo:'', cidade:'', q:'', rasc:false};
+try { const s = JSON.parse(localStorage.getItem('pd_mapa2') || 'null'); if (s) Object.assign(st, s); } catch(e) {}
+const save = () => { try { localStorage.setItem('pd_mapa2', JSON.stringify(st)); } catch(e) {} };
 
 const GLYPH = {
   molhe: '<path d="M7 18h14M9 14h10" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
@@ -18,7 +18,7 @@ const GLYPH = {
   embarcado: '<path d="M6 16h16l-3 4H9z" fill="#fff"/><path d="M14 8v7M14 8l5 5h-5" stroke="#fff" stroke-width="1.8" fill="none"/>'
 };
 function pinSvg(p, big) {
-  const t = TIPOS[p.tipo] || TIPOS.costao, conf = p.situacao !== 'publicado', s = big ? 40 : 32;
+  const t = TIPOS[p.tipo] || TIPOS.costao, conf = p.situacao !== 'publicado', s = big ? 40 : conf ? 26 : 32;
   const body = conf
     ? `<circle cx="14" cy="14" r="11" fill="#fff" stroke="${t.c}" stroke-width="2.4" stroke-dasharray="3 2.5"/><text x="14" y="18.5" text-anchor="middle" font-family="Barlow,sans-serif" font-weight="700" font-size="13" fill="${t.c}">?</text>`
     : `<circle cx="14" cy="14" r="12" fill="${t.c}" stroke="#fff" stroke-width="2"/><g transform="translate(0 -1)">${GLYPH[p.tipo] || ''}</g>`;
@@ -50,7 +50,9 @@ function initMap() {
   L.control.layers({'Satélite': sat, 'Ruas': ruas}, {'Nomes': nomes}, {position: 'topright'}).addTo(map);
   L.control.scale({imperial: false}).addTo(map);
   P.forEach(p => {
-    const m = L.marker([p.lat, p.lon], {icon: L.divIcon({className: 'mc-pin', html: pinSvg(p), iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -14]}), title: p.nome, keyboard: true});
+    const of = p.situacao === 'publicado', sz = of ? 40 : 26;
+    const m = L.marker([p.lat, p.lon], {icon: L.divIcon({className: 'mc-pin' + (of ? ' mc-pin-of' : ' mc-pin-conf'), html: pinSvg(p, of), iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2], popupAnchor: [0, -sz / 2 + 2]}), title: p.nome, keyboard: true, zIndexOffset: of ? 1000 : 0});
+    if (of) m.bindTooltip(esc(p.nome), {permanent: true, direction: 'right', offset: [18, 0], className: 'mc-label'});
     m.bindPopup(popup(p), {maxWidth: 280, autoPanPaddingTopLeft: [20, 110], autoPanPaddingBottomRight: [20, 60]});
     markers[p.id] = m;
   });
@@ -94,7 +96,7 @@ function controls() {
   $('mcRasc').addEventListener('change', e => { st.rasc = e.target.checked; save(); render(true); });
   $('mcQ').addEventListener('input', e => { st.q = e.target.value; save(); render(false); });
   $('mcList').addEventListener('click', e => {
-    if (e.target.id === 'mcClear') { Object.assign(st, {esp: '', tipo: '', cidade: '', q: '', rasc: true}); save(); render(true); return; }
+    if (e.target.id === 'mcClear') { Object.assign(st, {esp: '', tipo: '', cidade: '', q: '', rasc: false}); save(); render(true); return; }
     const b = e.target.closest('.mc-item'); if (!b || !map) return;
     const p = P.find(x => x.id === b.dataset.id), m = markers[b.dataset.id];
     map.setView([p.lat, p.lon], Math.max(map.getZoom(), 15)); m.openPopup();

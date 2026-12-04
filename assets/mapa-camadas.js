@@ -25,8 +25,8 @@
   // ----- Vento agora (setas nos pontos) -----
   const ventoLy = L.layerGroup();
   async function vento() {
-    const pts = P.filter(p => p.situacao === 'publicado' || document.getElementById('mcRasc')?.checked);
-    const lista = pts.length ? pts : P;
+    const lista = P.filter(p => p.situacao === 'publicado');
+    if (!lista.length) return;
     try {
       const u = `https://api.open-meteo.com/v1/forecast?latitude=${lista.map(p => p.lat).join(',')}&longitude=${lista.map(p => p.lon).join(',')}&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kn&timezone=${encodeURIComponent(TZ)}`;
       const r = await fetch(u); if (!r.ok) throw new Error(r.status);
@@ -37,7 +37,7 @@
         const k = Math.round(c.wind_speed_10m), d = c.wind_direction_10m;
         const cor = k >= 20 ? '#e4572e' : k >= 12 ? '#f2a516' : '#ffffff';
         const html = `<div class="mc-vento" title="Vento ${k} nós, rajada ${Math.round(c.wind_gusts_10m)} nós"><svg width="26" height="26" viewBox="-13 -13 26 26" aria-hidden="true"><g transform="rotate(${d + 180})"><path d="M0-11L6 7 0 3-6 7Z" fill="${cor}" stroke="#0c1d26" stroke-width="1.5" stroke-linejoin="round"/></g></svg><b>${k}</b></div>`;
-        L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html, iconSize: [54, 26], iconAnchor: [-14, 30] }), interactive: false, keyboard: false }).addTo(ventoLy);
+        L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html, iconSize: [54, 26], iconAnchor: [66, 13] }), interactive: false, keyboard: false }).addTo(ventoLy);
       });
     } catch (e) { console.warn('vento', e); }
   }
@@ -72,7 +72,6 @@
   $('mcVento').onchange = e => { st.vento = e.target.checked; salva(); st.vento ? (ventoLy.addTo(map), vento()) : map.removeLayer(ventoLy); };
   $('mcAgua').onchange = e => { st.agua = e.target.checked; salva(); $('mcAguaBox').hidden = !st.agua; if (st.agua) map.setZoom(Math.min(map.getZoom(), 12)); agua(); };
   $('mcAguaDia').onchange = agua;
-  const r = $('mcRasc'); if (r) r.addEventListener('change', () => st.vento && vento());
   if (st.vento) { ventoLy.addTo(map); vento(); }
   agua();
   setInterval(() => st.vento && vento(), 30 * 6e4);
