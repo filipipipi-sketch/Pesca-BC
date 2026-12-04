@@ -107,6 +107,8 @@ def footer(base, scripts=""):
 <div class="cookie" id="cookie" role="dialog" aria-label="Cookies"><p>Usamos cookies para medir o uso do site e exibir anúncios, inclusive do Google. Você escolhe se os anúncios podem ser personalizados. <a href="{base}cookies.html">Saiba mais</a>.</p><div class="row"><button class="ok" type="button" data-c="all">Aceitar todos</button><button type="button" data-c="essential">Só essenciais</button></div></div>
 <script src="{base}assets/site.js"></script>
 <script src="{base}assets/auth.js"></script>
+<script>window.PD_PONTOS_MIN={PONTOS_MIN};window.PD_ESPECIES_MIN={ESPECIES_MIN};</script>
+<script src="{base}assets/registrar.js"></script>
 {scripts}
 </body>
 </html>
@@ -405,6 +407,8 @@ CONTATO
 # ---------- mapa da comunidade ----------
 LEAFLET = '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">'
 
+PONTOS_MIN = json.dumps([{k: x[k] for k in ("id", "nome", "cidade", "lat", "lon", "situacao", "especies")} for x in PONTOS], ensure_ascii=False)
+ESPECIES_MIN = json.dumps([{"id": e["id"], "nome": e["nome"]} for e in ESPECIES], ensure_ascii=False)
 def data_script(extra=""):
     return f'<script>window.PD_PONTOS={json.dumps(PONTOS, ensure_ascii=False)};window.PD_ESPECIES={json.dumps(ESPECIES, ensure_ascii=False)};{extra}</script>'
 
@@ -417,7 +421,6 @@ def build_mapa():
     s += f"""<main id="conteudo"><div class="wrap">
 <div class="page-head mc-head"><span class="eyebrow">Mapa</span><h1>Onde pescar de Penha a Bombinhas</h1>
 <p class="pd-lead">{len(pub)} pontos oficiais e outros a confirmar. Toque num ponto para ver as espécies que saem ali, as condições agora e como chegar.</p></div>
-<div class="mc-reg" id="mcReg" hidden><b>Onde foi a pescaria?</b> Toque no ponto no mapa ou na lista e depois em <b>Registrar captura aqui</b>.</div>
 <div class="mc-grid">
 <aside class="mc-side" aria-label="Filtros e lista de pontos">
 <label class="mc-lbl" for="mcQ">Buscar ponto</label><input id="mcQ" class="mc-in" type="search" placeholder="Nome ou cidade" autocomplete="off">
