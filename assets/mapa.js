@@ -1,3 +1,4 @@
+window.PD_REGISTRAR = location.hash === '#registrar';
 /* PescaDicas — mapa da comunidade (pontos oficiais) */
 {
 const P = window.PD_PONTOS || [], E = window.PD_ESPECIES || [], BASE = window.PD_BASE || '';
@@ -31,13 +32,14 @@ function popup(p) {
   const t = TIPOS[p.tipo] || TIPOS.costao;
   return `<div class="mc-pop"><b>${esc(p.nome)}</b><div class="mc-sub">${esc(p.cidade)} · ${t.n}${p.situacao !== 'publicado' ? ' · <span class="mc-badge">a confirmar</span>' : ''}</div>
     <div class="mc-chips">${chips(p.especies)}</div>
+    ${window.PD_REGISTRAR ? `<a class="mc-reg-go" href="${BASE}pontos/${encodeURIComponent(p.id)}.html#registrar">Registrar captura aqui</a>` : ''}
     <a class="mc-go" href="${BASE}pontos/${encodeURIComponent(p.id)}.html">Ver ficha do ponto →</a></div>`;
 }
 
 let map = null, markers = {};
 function initMap() {
   if (!window.L) { $('mapa').innerHTML = '<p style="padding:20px">Não foi possível carregar o mapa. Verifique a internet.</p>'; return; }
-  map = L.map('mapa', {zoomControl: true});
+  map = L.map('mapa', {zoomControl: true}); window.PD_MAP = map;
   const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, attribution: 'Imagem © Esri, Maxar, Earthstar'}).addTo(map);
   const ruas = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'});
   const nomes = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, pane: 'shadowPane'}).addTo(map);
@@ -45,7 +47,7 @@ function initMap() {
   L.control.scale({imperial: false}).addTo(map);
   P.forEach(p => {
     const m = L.marker([p.lat, p.lon], {icon: L.divIcon({className: 'mc-pin', html: pinSvg(p), iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -14]}), title: p.nome, keyboard: true});
-    m.bindPopup(popup(p), {maxWidth: 280});
+    m.bindPopup(popup(p), {maxWidth: 280, autoPanPaddingTopLeft: [20, 110], autoPanPaddingBottomRight: [20, 60]});
     markers[p.id] = m;
   });
 }

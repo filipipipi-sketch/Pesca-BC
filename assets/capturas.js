@@ -132,4 +132,11 @@ ${det ? `<p>${det}</p>` : ''}<div class="cap-a">${acao}${n}</div></div></article
       }
     };
   };
+  // Atalho "Registrar captura" do header e da barra do celular: neste ponto, abre o formulário direto
+  const abrir = () => { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); box.querySelector('#capNova').click(); };
+  document.querySelectorAll('[data-captura]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); abrir(); }));
+  if (location.hash === '#registrar') {
+    let feito = false;
+    A.onChange(() => { if (feito) return; feito = true; history.replaceState(null, '', location.pathname); setTimeout(abrir, 300); });
+  }
 })();

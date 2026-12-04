@@ -39,7 +39,14 @@ def cover(kind):
     return f'<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">{defs}<g filter="url(#g{kind})">{body}</g></svg>'
 
 # ---------- partes comuns ----------
-NAV = [("Início","index.html","inicio"),("Mapa","mapa.html","mapa"),("Condições","condicoes.html","condicoes"),("Câmeras","condicoes.html#cameras","cameras"),("Artigos","blog/index.html","blog"),("Dúvidas","faq.html","faq"),("Contato","contato.html","contato")]
+ICO = {
+ "condicoes": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></svg>',
+ "mapa": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+ "dicas": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>',
+ "mais": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+}
+NAV = [("Condições","condicoes.html","condicoes"),("Mapa","mapa.html","mapa"),("Dicas","blog/index.html","dicas")]
+NAV_ALIAS = {"cameras":"condicoes","blog":"dicas","faq":"dicas"}
 _DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
 PONTOS = json.load(open(os.path.join(_DATA, "pontos.json"), encoding="utf-8"))
 ESPECIES = json.load(open(os.path.join(_DATA, "especies.json"), encoding="utf-8"))
@@ -70,12 +77,19 @@ def head(title, desc, path, base, extra="", og="website", jsonld=None, noindex=F
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
 '''
 def header(base, cur):
-    links = "".join(f'<a href="{base}{h}"{" aria-current=page" if k==cur else ""}>{n}</a>' for n, h, k in NAV)
-    return f'''<header class="site-header"><div class="wrap hdr">
+    cur = NAV_ALIAS.get(cur, cur)
+    cur_attr = lambda k: ' aria-current="page"' if k == cur else ""
+    links = "".join(f'<a href="{base}{h}"{cur_attr(k)}>{n}</a>' for n, h, k in NAV)
+    tabs = "".join(f'<a href="{base}{h}"{cur_attr(k)}>{ICO[k]}<span>{n}</span></a>' for n, h, k in NAV[:2])
+    tabs += f'<a class="tb-cta" href="{base}mapa.html#registrar" data-captura>{ICO["mais"]}<span>Captura</span></a>'
+    tabs += "".join(f'<a href="{base}{h}"{cur_attr(k)}>{ICO[k]}<span>{n}</span></a>' for n, h, k in NAV[2:])
+    return f'''<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header class="site-header"><div class="wrap hdr">
 <a class="brand" href="{base}index.html" aria-label="PescaDicas, página inicial"><img src="{base}assets/logo-horizontal.svg" alt="PescaDicas" height="38"></a>
-<button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
-<nav class="nav" id="nav" aria-label="Principal">{links}<a class="pd-btn pri" href="{base}condicoes.html">Ver condições agora</a></nav>
+<nav class="nav" aria-label="Principal">{links}</nav>
+<div class="hdr-acts"><a class="pd-btn pri hdr-cta" href="{base}mapa.html#registrar" data-captura>{ICO["mais"]}Registrar captura</a><div class="hdr-conta" id="hdrConta"></div></div>
 </div></header>
+<nav class="tabbar" aria-label="Atalhos">{tabs}</nav>
 <div class="wrap bannerzone" id="bannerzone" aria-label="Patrocinadores"></div>
 '''
 def footer(base, scripts=""):
@@ -83,8 +97,9 @@ def footer(base, scripts=""):
 <div class="ft">
 <div><a class="brand" href="{base}index.html"><img src="{base}assets/logo-horizontal-negativo.svg" alt="PescaDicas" height="38"></a>
 <p style="margin:12px 0 0;max-width:36ch">Maré, vento, ondas, câmeras e dicas para pescar nas barras de Balneário Camboriú.</p></div>
-<div><h4>Ferramentas</h4><ul><li><a href="{base}condicoes.html">Condições agora</a></li><li><a href="{base}condicoes.html#semana">Próximos 7 dias</a></li><li><a href="{base}mapa.html">Mapa da comunidade</a></li><li><a href="{base}condicoes.html#cameras">Câmeras ao vivo</a></li></ul></div>
-<div><h4>PescaDicas</h4><ul><li><a href="{base}blog/index.html">Artigos</a></li><li><a href="{base}faq.html">Dúvidas</a></li><li><a href="{base}sobre.html">Sobre</a></li><li><a href="{base}contato.html">Contato</a></li><li><a href="{base}contato.html#anuncie">Anuncie</a></li><li><a href="{base}mapa-do-site.html">Mapa do site</a></li></ul></div>
+<div><h4>Ferramentas</h4><ul><li><a href="{base}condicoes.html">Condições agora</a></li><li><a href="{base}condicoes.html#semana">Próximos 7 dias</a></li><li><a href="{base}mapa.html">Mapa de pontos</a></li><li><a href="{base}mapa.html#registrar">Registrar captura</a></li><li><a href="{base}condicoes.html#cameras">Câmeras ao vivo</a></li></ul></div>
+<div><h4>Dicas</h4><ul><li><a href="{base}blog/index.html">Artigos</a></li><li><a href="{base}faq.html">Dúvidas frequentes</a></li></ul></div>
+<div><h4>PescaDicas</h4><ul><li><a href="{base}index.html">Início</a></li><li><a href="{base}sobre.html">Sobre</a></li><li><a href="{base}contato.html">Contato</a></li><li><a href="{base}contato.html#anuncie">Anuncie</a></li><li><a href="{base}mapa-do-site.html">Mapa do site</a></li></ul></div>
 <div><h4>Legal</h4><ul><li><a href="{base}privacidade.html">Privacidade</a></li><li><a href="{base}termos.html">Termos de uso</a></li><li><a href="{base}cookies.html">Cookies</a></li><li><a href="#" data-open-cookies>Preferências de cookies</a></li></ul></div>
 </div>
 <div class="ft-bottom"><span>© <span data-year>2026</span> PescaDicas</span><span>Dados: Marinha do Brasil · Open-Meteo · Iowa Environmental Mesonet · NASA GIBS · câmeras BNU.tv</span></div>
@@ -215,7 +230,8 @@ def build_blog():
     s = head("Artigos de pesca em Balneário Camboriú", "Dicas de maré, técnicas, espécies e segurança para pescar nas barras e costões de Balneário Camboriú e região.", "blog/", b)
     s += header(b, "blog")
     s += f'''<main id="conteudo"><div class="wrap">
-<div class="page-head"><span class="eyebrow">Blog</span><h1>Leituras para a próxima pescaria</h1><p class="pd-lead">Maré, técnicas, espécies e segurança, escritos para quem pesca nas barras de BC.</p></div>
+<div class="page-head"><span class="eyebrow">Dicas</span><h1>Dicas de pesca</h1><p class="pd-lead">Maré, técnicas, espécies e segurança, escritos para quem pesca nas barras de BC.</p></div>
+<a class="dica-faq" href="../faq.html"><b>Dúvidas frequentes</b><span>De onde vêm os dados, como ler o índice de pesca e como usar o site no celular.</span><i aria-hidden="true">→</i></a>
 <div class="filters" role="group" aria-label="Filtrar por categoria"><button type="button" aria-pressed="true" data-f="">Todos</button>{"".join(f'<button type="button" aria-pressed="false" data-f="{E(c)}">{E(c)}</button>' for c in cats)}</div>
 <div class="posts" id="posts">{"".join(post_card(a, b) for a in ARTICLES)}</div>
 {ad("lista")}
@@ -232,11 +248,11 @@ def build_blog():
         related = [x for x in ARTICLES if x is not a][:3]
         ld = [{"@context":"https://schema.org","@type":"Article","headline":a["title"],"description":a["desc"],"datePublished":DATE,"dateModified":DATE,"inLanguage":"pt-BR",
                "author":{"@type":"Organization","name":"PescaDicas"},"publisher":{"@type":"Organization","name":"PescaDicas","logo":{"@type":"ImageObject","url":SITE+"/assets/icon-512.png"}},"mainEntityOfPage":f"{SITE}/blog/{a['slug']}.html"},
-              {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":SITE+"/"},{"@type":"ListItem","position":2,"name":"Artigos","item":SITE+"/blog/"},{"@type":"ListItem","position":3,"name":a["title"]}]}]
+              {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":SITE+"/"},{"@type":"ListItem","position":2,"name":"Dicas","item":SITE+"/blog/"},{"@type":"ListItem","position":3,"name":a["title"]}]}]
         s = head(a["title"], a["desc"], f"blog/{a['slug']}.html", b, og="article", jsonld=ld)
         s += header(b, "blog")
         s += f'''<main id="conteudo"><div class="wrap">
-<nav class="crumbs" aria-label="Você está em"><a href="../index.html">Início</a> › <a href="index.html">Artigos</a> › {E(a["cat"])}</nav>
+<nav class="crumbs" aria-label="Você está em"><a href="../index.html">Início</a> › <a href="index.html">Dicas</a> › {E(a["cat"])}</nav>
 <header class="art-head"><span class="cat">{E(a["cat"])}</span><h1>{E(a["title"])}</h1><p class="sub">{E(a["desc"])}</p><p class="meta">Por Equipe PescaDicas · {br_date(DATE)} · {a["read"]} min de leitura</p></header>
 <div class="art-cover">{cover(a["cover"])}</div>
 <div class="art-grid">
@@ -261,7 +277,8 @@ def build_faq():
     s = head("Dúvidas frequentes", "Como funcionam a maré, o índice de pesca, a turbidez, as câmeras e o app do PescaDicas.", "faq.html", "", jsonld=ld)
     s += header("", "faq")
     s += f'''<main id="conteudo"><div class="wrap">
-<div class="page-head"><span class="eyebrow">Dúvidas</span><h1>Perguntas frequentes</h1><p class="pd-lead">De onde vêm os dados, como ler o índice e como usar o PescaDicas no celular.</p></div>
+<nav class="crumbs" aria-label="Você está em"><a href="index.html">Início</a> › <a href="blog/index.html">Dicas</a> › Dúvidas</nav>
+<div class="page-head"><span class="eyebrow">Dicas</span><h1>Perguntas frequentes</h1><p class="pd-lead">De onde vêm os dados, como ler o índice e como usar o PescaDicas no celular.</p></div>
 <div class="faq" style="max-width:860px">{"".join(f'<details><summary>{E(q)}</summary><div class="ans">{a}</div></details>' for q,a in FAQ)}</div>
 {ad("lista")}
 <div class="art-cta" style="max-width:860px"><div><b>Não achou sua dúvida?</b><span>Mande uma mensagem que a gente responde.</span></div><a class="pd-btn pri" href="contato.html">Falar com a gente</a></div>
@@ -284,7 +301,7 @@ def build_pages():
       f'''<div class="legal">
 <p>O PescaDicas começou como um painel pessoal para responder uma pergunta simples: <b>vale a pena ir pescar agora?</b> Para isso, juntamos a maré, o vento, as ondas, a temperatura da água, as câmeras ao vivo e um índice que explica, ponto por ponto, por que a condição está boa ou ruim.</p>
 <h2>O que você encontra aqui</h2>
-<ul><li><b>Condições ao vivo</b> da Barra Sul e da Barra Norte de Balneário Camboriú, atualizadas a cada 30 minutos.</li><li><b>Maré</b> calculada a partir das previsões oficiais da Marinha do Brasil para o Porto de Itajaí.</li><li><b>Índice de pesca</b> com regras para pescaria geral, ajing noturno, robalo na barra e anchova no molhe.</li><li><b>Mapa e câmeras</b> para ver vento, maré, corrente e a cor da água.</li><li><b>Artigos</b> sobre maré, técnicas, espécies e segurança.</li></ul>
+<ul><li><b>Condições ao vivo</b> da Barra Sul e da Barra Norte de Balneário Camboriú, atualizadas a cada 30 minutos.</li><li><b>Maré</b> calculada a partir das previsões oficiais da Marinha do Brasil para o Porto de Itajaí.</li><li><b>Índice de pesca</b> com regras para pescaria geral, ajing noturno, robalo na barra e anchova no molhe.</li><li><b>Mapa de pontos</b> de Penha a Bombinhas, com vento, maré e cor da água por satélite.</li><li><b>Câmeras ao vivo</b> das barras.</li><li><b>Comunidade</b>: pescadores marcam o que já pegaram e registram capturas com foto.</li><li><b>Dicas</b> sobre maré, técnicas, espécies e segurança.</li></ul>
 <h2>De onde vêm os dados</h2>
 <p>Marinha do Brasil (maré), <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (tempo e mar), <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a> (estação de Navegantes), NASA GIBS (imagens de satélite) e <a href="https://bnu.tv/" target="_blank" rel="noopener">BNU.tv</a> (câmeras). O PescaDicas não é ligado a nenhuma dessas instituições.</p>
 <h2>Um guia, não uma garantia</h2>
@@ -328,7 +345,7 @@ def build_pages():
 <h2>Conteúdo</h2><p>Os textos e ilustrações do PescaDicas são protegidos. Você pode citar trechos com link para a fonte. As transmissões das câmeras pertencem à BNU.tv; as marcas citadas pertencem aos seus donos.</p>
 <h2>Anúncios</h2><p>Anunciantes são responsáveis pelo conteúdo dos seus anúncios. Conteúdo patrocinado é identificado.</p>
 <h2>Contato</h2><p>{CONTACT_EMAIL}</p></div>''')
-    pages = [("Início","index.html"),("Condições agora","condicoes.html"),("Próximos 7 dias","condicoes.html#semana"),("Mapa da comunidade","mapa.html"),("Câmeras ao vivo","condicoes.html#cameras"),("Artigos","blog/index.html")]+[(a["title"],f"blog/{a['slug']}.html") for a in ARTICLES]+[("Dúvidas","faq.html"),("Sobre","sobre.html"),("Contato","contato.html"),("Privacidade","privacidade.html"),("Cookies","cookies.html"),("Termos de uso","termos.html")]
+    pages = [("Início","index.html"),("Condições agora","condicoes.html"),("Próximos 7 dias","condicoes.html#semana"),("Mapa de pontos","mapa.html"),("Registrar captura","mapa.html#registrar"),("Câmeras ao vivo","condicoes.html#cameras"),("Artigos","blog/index.html")]+[(a["title"],f"blog/{a['slug']}.html") for a in ARTICLES]+[("Dúvidas","faq.html"),("Sobre","sobre.html"),("Contato","contato.html"),("Privacidade","privacidade.html"),("Cookies","cookies.html"),("Termos de uso","termos.html")]
     simple("mapa-do-site.html","","Mapa do site","Todas as páginas do PescaDicas.","Mapa do site","Todas as páginas","",f'<div class="sitemap legal"><ul>{"".join(f"<li><a href={chr(34)}{h}{chr(34)}>{E(n)}</a></li>" for n,h in pages)}</ul></div>')
     simple("404.html","","Página não encontrada","Página não encontrada.","Erro 404","Essa página não existe","Talvez o link tenha mudado. Que tal ver como está o mar?",'<p><a class="pd-btn pri" href="index.html">Voltar ao início</a> <a class="pd-btn" href="condicoes.html">Ver condições</a></p>',noindex=True)
 
@@ -398,8 +415,9 @@ def build_mapa():
              "mapa.html", "", extra=LEAFLET)
     s += header("", "mapa")
     s += f"""<main id="conteudo"><div class="wrap">
-<div class="page-head mc-head"><span class="eyebrow">Comunidade</span><h1>Mapa da pesca de Penha a Bombinhas</h1>
+<div class="page-head mc-head"><span class="eyebrow">Mapa</span><h1>Onde pescar de Penha a Bombinhas</h1>
 <p class="pd-lead">{len(pub)} pontos oficiais e outros a confirmar. Toque num ponto para ver as espécies que saem ali, as condições agora e como chegar.</p></div>
+<div class="mc-reg" id="mcReg" hidden><b>Onde foi a pescaria?</b> Toque no ponto no mapa ou na lista e depois em <b>Registrar captura aqui</b>.</div>
 <div class="mc-grid">
 <aside class="mc-side" aria-label="Filtros e lista de pontos">
 <label class="mc-lbl" for="mcQ">Buscar ponto</label><input id="mcQ" class="mc-in" type="search" placeholder="Nome ou cidade" autocomplete="off">
@@ -415,7 +433,7 @@ def build_mapa():
 {ad("lista")}
 </div></main>
 """
-    s += footer("", data_script() + '<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="assets/mapa.js"></script>')
+    s += footer("", data_script() + '<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="assets/mare.js"></script><script src="assets/mapa.js"></script><script src="assets/mapa-camadas.js"></script>')
     write("mapa.html", s)
 
 COPY_JS = """<script>{const b=document.getElementById('ptCopy');b&&b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById('ptCoord').textContent);b.textContent='Copiado';}catch(e){b.textContent='Selecione e copie';}setTimeout(()=>b.textContent='Copiar coordenadas',2500);});}</script>"""

@@ -60,21 +60,10 @@ window.PD_SUPABASE = {
   }
 
   // ---------- Interface ----------
-  const css = `.au-btn{margin-left:8px;min-height:42px;padding:0 16px;font-size:15px}
-.au-menu{position:relative;display:inline-flex}.au-drop{position:absolute;right:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;min-width:200px;padding:6px;z-index:60;display:none}
-.au-drop.open{display:block}.au-drop small{display:block;padding:8px 12px;color:var(--mute)}.au-drop button{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;border-radius:8px;color:var(--ink);font:inherit;cursor:pointer}.au-drop button:hover{background:var(--seaf)}
-.au-bg{position:fixed;inset:0;background:#0009;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
-.au-box{background:var(--card);color:var(--ink);border-radius:18px;max-width:420px;width:100%;padding:24px;position:relative;box-shadow:0 20px 60px #0006}
-.au-box h2{margin:0 0 6px;font:700 28px/1.1 "Barlow Condensed",sans-serif}.au-box p{margin:0 0 14px;color:var(--mute);font-size:15px}
-.au-box label{display:block;font-weight:600;font-size:14px;margin:0 0 6px}.au-box input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;background:var(--bg);color:var(--ink);margin-bottom:12px}
-.au-box .pd-btn{width:100%}.au-x{position:absolute;right:10px;top:10px;background:none;border:0;font-size:26px;line-height:1;color:var(--mute);cursor:pointer;padding:6px}
-.au-msg{font-size:14px;margin-top:10px}.au-msg.err{color:var(--buoy)}.au-legal{font-size:12px!important;margin:12px 0 0!important}
-@media(max-width:1000px){.au-btn{margin:6px 0 0}.au-menu{display:block}.au-menu .au-btn{width:100%}.au-drop{position:static;box-shadow:none;margin-top:6px}}`;
-  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  // estilos em assets/site.css (bloco "Conta e login")
 
-  const nav = document.getElementById('nav');
   const wrap = document.createElement('span'); wrap.className = 'au-menu';
-  if (nav) { const cta = nav.querySelector('.pd-btn.pri'); nav.insertBefore(wrap, cta); }
+  const slot = document.getElementById('hdrConta'); if (slot) slot.appendChild(wrap);
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
   function paint() {
