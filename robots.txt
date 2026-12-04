@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://pescadicas.com.br/sitemap.xml

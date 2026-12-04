@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f6f8b">
+<title>Pesca BC — Barras</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* VOICE: painel de instrumento de barco, direto e legível no sol
+   IDEA: tábua de marés + carta náutica: curva de maré é o centro
+   PICTURE: curva de maré 48h com alta/baixa, agora e períodos solunares
+   COLOUR and TYPE: água #1f6f8b, papel/abismo, boia #e4572e; Barlow Condensed nos números
+   LAYOUT: avisos, resumo das barras, índice + instrumentos, curva, janelas, horas, sol e lua */
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f5,#0c1d26);--card:light-dark(#ffffff,#122a36);--ink:light-dark(#0d2430,#e8f1f2);--mute:light-dark(#5a6f78,#93aab3);--line:light-dark(#d6e0e2,#21414f);--sea:light-dark(#1f6f8b,#4fb3cf);--seaf:light-dark(#1f6f8b22,#4fb3cf2a);--buoy:#e4572e;--good:light-dark(#1d8a5b,#4cc98d);--warn:light-dark(#b7791f,#f0b04a);--bad:light-dark(#c0392b,#ff7a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;line-height:1.05}
+h2{font-size:26px;margin:0 0 14px}
+.band{padding:clamp(16px,3vw,36px) max(4vw,14px);max-width:1240px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.mute{color:var(--mute)}.small{font-size:13px}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+a{color:var(--sea)}
+.scroll{overflow-x:auto}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.chip{display:inline-block;min-width:3.2em;text-align:center;padding:2px 8px;border-radius:999px;font-weight:600;color:#fff;font-family:"Barlow Condensed";font-size:17px}
+.sw{width:22px;height:14px;border-radius:4px;flex:none;display:inline-block}
+@keyframes pulse{to{opacity:.3}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.ad{background:#0a0a0a;color:#fff;font-family:Inter,Barlow,system-ui,sans-serif;position:relative;overflow:hidden;border-bottom:3px solid #ffc220}
+.ad::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 120% at 85% 50%,rgba(255,194,32,.16),transparent 70%),repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,transparent 1px 56px)}
+.adin{position:relative;max-width:1240px;margin:0 auto;padding:18px max(4vw,14px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 28px;align-items:center}
+.adtop{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.adtop a{color:#fff;text-decoration:none}.adtop img{height:30px;width:auto;display:block}
+.adtop .wm{font-weight:800;font-size:20px;letter-spacing:-.02em}.adtop .wm b{color:#ffc220}
+.adtop small{font-size:12px;color:#a0a0a0}
+.ad h2{font:800 clamp(22px,3.2vw,34px)/1.05 Inter,Barlow,sans-serif;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.ad h2 span{color:#ffc220}
+.ad p{margin:8px 0 0;font-size:15px;line-height:1.45;color:#d6d6d6;max-width:68ch}
+.ad p b{color:#ffc220}
+.adside{display:flex;align-items:center;gap:20px}
+.adart{width:170px;height:96px;flex:none}
+.adcta{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 20px;border-radius:8px;background:#ffc220;color:#0a0a0a;font-weight:800;font-size:16px;text-decoration:none;white-space:nowrap;box-shadow:0 6px 18px rgba(255,194,32,.25);transition:transform .15s}
+.adcta:hover{transform:translateY(-2px)}.adcta:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.adtag{position:absolute;top:6px;right:10px;font-size:10px;color:#777;letter-spacing:.02em}
+@media(max-width:860px){.adart{display:none}}
+@media(max-width:640px){.adin{grid-template-columns:minmax(0,1fr);padding-block:14px}.ad p{font-size:14px}.adcta{width:100%;justify-content:center}.adside{display:block}}
+</style>
+<aside class="ad" aria-label="Anúncio SimpliLog">
+  <span class="adtag">Apoio</span>
+  <div class="adin">
+    <div>
+      <div class="adtop"><a href="https://simplilog.com.br/" target="_blank" rel="noopener" aria-label="SimpliLog"><img src="https://simplilog.com.br/images/logo-simplilog.png" alt="SimpliLog" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'wm',innerHTML:'Simpli<b>Log</b>'}))"></a><small>Operador logístico em Navegantes – SC · Distribuição nacional</small></div>
+      <h2>Sua Operação Logística <span>Pronta para Crescer</span></h2>
+      <p>Armazenagem, Fulfillment com expedição <b>D+0</b>, Prep Center, Endereço Fiscal e Distribuição Nacional para E-commerces, Importadores, Distribuidores e Indústrias.</p>
+    </div>
+    <div class="adside">
+      <svg class="adart" viewBox="0 0 170 96" aria-hidden="true">
+        <path d="M6 82 C40 82 46 30 84 30 S130 62 164 20" fill="none" stroke="#ffc220" stroke-width="2" stroke-dasharray="5 5" opacity=".7"/>
+        <circle cx="164" cy="20" r="5" fill="#ffc220"/><circle cx="6" cy="82" r="4" fill="#fff" opacity=".6"/>
+        <g transform="translate(58 46)"><rect x="0" y="22" width="56" height="5" rx="1" fill="#5c4a1a"/><rect x="4" y="27" width="6" height="4" fill="#5c4a1a"/><rect x="25" y="27" width="6" height="4" fill="#5c4a1a"/><rect x="46" y="27" width="6" height="4" fill="#5c4a1a"/>
+          <rect x="2" y="2" width="24" height="20" rx="2" fill="#c98f12"/><rect x="2" y="2" width="24" height="5" fill="#ffc220"/><rect x="12" y="2" width="4" height="20" fill="#e8b02a" opacity=".7"/>
+          <rect x="30" y="6" width="24" height="16" rx="2" fill="#b07c10"/><rect x="30" y="6" width="24" height="4" fill="#ffc220"/>
+          <rect x="14" y="-16" width="24" height="18" rx="2" fill="#d9a020"/><rect x="14" y="-16" width="24" height="5" fill="#ffd25a"/><rect x="24" y="-16" width="4" height="18" fill="#f3c44a" opacity=".7"/></g>
+        <text x="132" y="44" font-family="Inter,sans-serif" font-weight="800" font-size="15" fill="#ffc220">D+0</text>
+      </svg>
+      <a class="adcta" href="https://api.whatsapp.com/send/?phone=5547992689781&amp;text=Ol%C3%A1%21+Gostaria+de+falar+com+um+especialista+da+SimpliLog.&amp;type=phone_number&amp;app_absent=0" target="_blank" rel="noopener">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#0a0a0a" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>
+        Fale com um Especialista</a>
+    </div>
+  </div>
+</aside>
+
+
+<style>
+header.band{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-bottom:6px}
+header h1{font-size:clamp(32px,5vw,48px);margin:0;text-wrap:balance}
+.status{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
+.dot.ok{background:var(--good)}.dot.busy{background:var(--warn);animation:pulse 1s infinite alternate}.dot.err{background:var(--bad)}
+.src{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.src b{font-weight:600}.src .ok{color:var(--good)}.src .no{color:var(--bad)}
+</style>
+<header class="band">
+  <div>
+    <div class="mute small">Balneário Camboriú · SC</div>
+    <h1>Condições de pesca nas barras</h1>
+  </div>
+  <div style="display:grid;gap:6px;justify-items:end">
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <span id="stat" class="small mute">Carregando dados…</span>
+      <button id="btnRefresh" type="button">Atualizar agora</button>
+    </div>
+    <div class="src" id="src"></div>
+  </div>
+</header>
+
+<style>
+.ctrl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding-top:4px;padding-bottom:4px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-weight:600}
+.tabs a[aria-current=page]{background:var(--sea);border-color:var(--sea);color:#fff}
+.opts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.opts label{font-size:13px;color:var(--mute)}
+</style>
+<div class="band ctrl">
+  <nav class="tabs" aria-label="Seções"><a href="#condicoes" data-tab="condicoes">Condições</a><a href="#semana" data-tab="semana">7 dias</a><a href="#mapa" data-tab="mapa">Mapa</a><a href="#cameras" data-tab="cameras">Câmeras ao vivo</a></nav>
+  <div class="opts">
+    <label for="prof">Pescaria</label>
+    <select id="prof"><option value="geral">Geral</option><option value="ajing">Ajing noturno</option><option value="robalo">Robalo na barra</option><option value="anchova">Anchova no molhe</option></select>
+    <label for="unit">Vento em</label>
+    <select id="unit"><option value="kn">nós (kn)</option><option value="kmh">km/h</option></select>
+  </div>
+</div>
+
+<style>
+.alerts{display:grid;gap:8px;padding-top:4px;padding-bottom:4px}
+.alert{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.alert b{font-family:"Barlow Condensed";font-size:20px;font-weight:600;display:block;line-height:1.1}
+.alert.danger{border-color:var(--bad);background:light-dark(#fdecea,#3a1b1b)}
+.alert.front{border-color:#6c8ebf;background:light-dark(#eaf1fb,#18263a)}
+.alert.good{border-color:var(--good);background:light-dark(#e8f6ef,#14332a)}
+.alert .ic{font-family:"Barlow Condensed";font-weight:700;font-size:22px;width:28px;text-align:center;flex:none}
+</style>
+<section class="band alerts" id="alerts" aria-live="polite"></section>
+
+<div class="tab" id="tab-condicoes">
+<style>
+.spots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.spot{text-align:left;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;padding:14px 16px;min-height:auto}
+.spot[aria-pressed=true]{border:2px solid var(--sea);box-shadow:0 0 0 4px var(--seaf)}
+.spot .sc{grid-row:span 2;font-family:"Barlow Condensed";font-size:44px;font-weight:700;line-height:1}
+.spot b{font-size:19px}
+</style>
+<section class="band" style="padding-block:8px">
+  <div class="spots" id="spots"></div>
+</section>
+
+<style>
+.now{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px}
+@media(max-width:820px){.now{grid-template-columns:minmax(0,1fr)}}
+.idx .big{font-size:clamp(64px,9vw,96px);font-family:"Barlow Condensed";font-weight:700;line-height:.9}
+.meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:12px 0}
+.meter i{display:block;height:100%;border-radius:6px;transition:width .6s}
+.why{list-style:none;padding:0;margin:0;font-size:15px}
+.why li{display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--line)}
+.why .p{color:var(--good);font-weight:600;width:2.6em;flex:none;text-align:right}.why .n{color:var(--bad);font-weight:600;width:2.6em;flex:none;text-align:right}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px}
+.tile .lbl{font-size:13px;color:var(--mute)}
+.tile .v{font-size:32px;font-family:"Barlow Condensed";font-weight:600;line-height:1.1;white-space:nowrap}
+.tile .v small{font-size:17px;color:var(--mute);font-weight:500}
+.tile .s{font-size:14px;color:var(--mute)}
+.arrow{display:inline-block;vertical-align:-3px;margin-right:4px}
+</style>
+<section class="band" style="padding-top:16px">
+  <div class="now">
+    <div class="card idx" id="idx"><div class="mute">Índice de pesca agora</div><div class="big num">—</div></div>
+    <div class="tiles" id="tiles"></div>
+  </div>
+</section>
+
+<style>
+.headrow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline}
+.headrow h2{margin:0}
+#tideFig{min-height:320px;margin-top:10px}
+#sstFig{min-height:220px;margin-top:10px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.two{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band">
+  <div class="card">
+    <div class="headrow"><h2>Maré — próximas 48 horas</h2><span class="small mute">Calculada pela tábua oficial do Porto de Itajaí (Marinha)</span></div>
+    <div class="fig" id="tideFig"><svg id="tideSvg" role="img" aria-label="Curva de maré"></svg></div>
+    <div class="legend"><span style="--c:var(--sea)">Altura da maré (m, mesma referência da tábua)</span><span style="--c:#e4572e55">Período solunar maior</span><span style="--c:#b7791f40">Período solunar menor</span></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="two">
+    <div class="card">
+      <div class="headrow"><h2>Temperatura da água</h2><span class="small mute" id="sstNote"></span></div>
+      <div class="fig" id="sstFig"><svg id="sstSvg" role="img" aria-label="Temperatura da água, 3 dias passados e 7 à frente"></svg></div>
+    </div>
+    <div class="card" id="obs"><h2>Vento medido</h2><p class="small mute">Carregando estação de Navegantes…</p></div>
+  </div>
+</section>
+
+<style>
+.wins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.win .when{font-family:"Barlow Condensed";font-size:26px;font-weight:600;white-space:nowrap}
+</style>
+<section class="band">
+  <h2 id="winsTitle">Melhores janelas (48 h)</h2>
+  <div class="wins" id="wins"></div>
+</section>
+
+<style>
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--mute);font-size:13px;position:sticky;top:0;background:var(--card)}
+td:first-child,th:first-child{text-align:left}
+tr.day td{background:var(--seaf);font-weight:600;text-align:left}
+#hours{max-height:560px;overflow:auto}
+</style>
+<section class="band">
+  <div class="card">
+    <h2>Hora a hora</h2>
+    <div class="scroll" id="hours"></div>
+  </div>
+</section>
+
+<style>
+.astro{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.moon{display:flex;gap:14px;align-items:center}
+.ev{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+</style>
+<section class="band">
+  <h2>Sol, lua e solunar</h2>
+  <div class="astro" id="astro"></div>
+</section>
+</div>
+
+<style>
+.heat{display:grid;grid-template-columns:6.6em repeat(24,minmax(0,1fr));gap:2px;font-size:12px}
+.heat .h{color:var(--mute);text-align:center}
+.heat .d{font-weight:600;font-size:13px;align-self:center;white-space:nowrap}
+.heat i{display:block;height:30px;border-radius:3px}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.dayc .dt{font-family:"Barlow Condensed";font-size:24px;font-weight:600}
+.dayc ul{list-style:none;margin:8px 0 0;padding:0;font-size:14px}
+.dayc li{padding:3px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.dayc li span:last-child{font-weight:600;text-align:right}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:#6c8ebf;color:#fff;margin-left:6px;vertical-align:2px}
+</style>
+<div class="tab" id="tab-semana" hidden>
+<section class="band" style="padding-top:12px">
+  <div class="card">
+    <div class="headrow"><h2 id="heatTitle">Índice hora a hora — 7 dias</h2><span class="small mute">Verde = melhor. Use o seletor de pescaria acima.</span></div>
+    <div class="scroll"><div class="heat" id="heat" style="min-width:560px;margin-top:10px"></div></div>
+  </div>
+</section>
+<section class="band" style="padding-top:0">
+  <div class="days" id="days"></div>
+</section>
+</div>
+
+<style>
+.mapwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+@media(max-width:900px){.mapwrap{grid-template-columns:minmax(0,1fr)}}
+#map{height:min(72vh,680px);min-height:380px;border-radius:14px;border:1px solid var(--line);background:#0c1d26}
+.side{display:grid;gap:12px;align-content:start}
+.side label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.side select,.side input[type=date]{width:100%;min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.side input[type=range]{width:100%;accent-color:var(--sea)}
+.lg{display:flex;gap:10px;align-items:center;font-size:14px;padding:4px 0}
+.mk svg{overflow:visible;filter:drop-shadow(0 2px 3px #0008)}
+.mkname{position:absolute;left:50%;top:100%;transform:translate(-50%,-30px);white-space:nowrap;background:#0d2430e6;color:#fff;font:600 13px Barlow,sans-serif;padding:2px 8px;border-radius:6px}
+.leaflet-popup-content{font:14px/1.45 Barlow,sans-serif;margin:12px 14px}
+.leaflet-popup-content b{font-family:"Barlow Condensed";font-size:18px}
+.pop td{padding:2px 0;border:0;text-align:left;white-space:normal}.pop td+td{padding-left:10px;font-weight:600}
+</style>
+<div class="tab" id="tab-mapa" hidden>
+<section class="band" style="padding-top:12px">
+  <div class="mapwrap">
+    <div id="map" role="region" aria-label="Mapa das barras"></div>
+    <div class="side">
+      <div class="card">
+        <div class="num" style="font-size:22px;margin-bottom:6px">Legenda</div>
+        <div class="lg"><span style="background:#0d2430;border-radius:4px;display:inline-flex;padding:2px"><svg width="30" height="14" aria-hidden="true"><line x1="2" y1="7" x2="20" y2="7" stroke="#fff" stroke-width="3"/><path d="M28 7L19 2V12Z" fill="#fff"/></svg></span>Vento (aponta para onde sopra; maior = mais forte)</div>
+        <div class="lg"><svg width="30" height="14" aria-hidden="true"><line x1="2" y1="7" x2="20" y2="7" stroke="#38bdf8" stroke-width="3" stroke-dasharray="4 2"/><path d="M28 7L19 2V12Z" fill="#38bdf8"/></svg>Maré (enchente entra, vazante sai)</div>
+        <div class="lg"><svg width="30" height="14" aria-hidden="true"><line x1="2" y1="7" x2="20" y2="7" stroke="#d4a20a" stroke-width="2"/><path d="M28 7L19 2V12Z" fill="#d4a20a"/></svg>Corrente do modelo</div>
+        <div class="lg"><span class="sw" style="border:3px solid #2a9d8f;background:transparent"></span>Anel = tonalidade/turbidez da água</div>
+        <div id="turbLegend"></div>
+        <p class="small mute" style="margin:6px 0 0">Número no centro = índice da pescaria escolhida. Ponto pequeno = onde são lidos ondas e corrente. Toque no ponto para ver os detalhes.</p>
+      </div>
+      <div class="card">
+        <div class="num" style="font-size:22px;margin-bottom:8px">Cor real da água por satélite</div>
+        <label for="satLayer">Imagem</label>
+        <select id="satLayer">
+          <option value="">Desligada</option>
+          <option value="VIIRS_SNPP_CorrectedReflectance_TrueColor">VIIRS Suomi NPP (cor real)</option>
+          <option value="VIIRS_NOAA20_CorrectedReflectance_TrueColor">VIIRS NOAA-20 (cor real)</option>
+          <option value="MODIS_Terra_CorrectedReflectance_TrueColor">MODIS Terra (manhã)</option>
+          <option value="MODIS_Aqua_CorrectedReflectance_TrueColor">MODIS Aqua (tarde)</option>
+        </select>
+        <label for="satDate" style="margin-top:10px">Data da passagem</label>
+        <input type="date" id="satDate">
+        <label for="satOp" style="margin-top:10px">Transparência</label>
+        <input type="range" id="satOp" min="0.2" max="1" step="0.05" value="0.85">
+        <p class="small mute" style="margin:8px 0 0">Imagem diária da NASA (~250–375 m): mostra a pluma marrom dos rios Camboriú e Itajaí-Açu e a cor do mar. Nuvens tapam a imagem; se estiver tudo branco, volte um dia.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<style>
+.cams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.vwrap{position:relative}
+.cam video{width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;display:block}
+.pick{position:absolute;inset:0 0 44px 0;cursor:crosshair;display:none;border-radius:10px;outline:3px dashed #facc15}
+.pick.on{display:block}
+.pin{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border:3px solid #facc15;border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px #0008}
+.cam h3{font-size:24px;margin:0 0 8px}
+.camfoot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.camfoot a{min-height:44px;display:inline-flex;align-items:center}
+.camerr{padding:14px;border-radius:10px;background:var(--seaf);margin-top:10px}
+.camcol{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:14px}
+.camcol .sw{width:34px;height:22px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--buoy)}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--buoy);animation:pulse 1s infinite alternate}
+</style>
+<div class="tab" id="tab-cameras" hidden>
+<section class="band" style="padding-top:12px">
+  <div class="cams" id="cams"></div>
+  <p class="small mute">Transmissões da <a href="https://bnu.tv/">BNU.tv</a>. Com a câmera tocando, a página lê a cor da água no ponto amarelo a cada minuto e usa essa leitura como turbidez medida (vale por 45 min). Ajuste o ponto para cair sobre o mar, longe de areia, barcos e reflexo do sol.</p>
+</section>
+</div>
+
+<style>
+.cfg summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.cfgrow{display:grid;grid-template-columns:7em repeat(5,minmax(0,1fr));gap:8px;align-items:end;margin:10px 0}
+.cfgrow label{font-size:12px;color:var(--mute);display:block}
+.cfgrow input{min-height:44px;font-size:16px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+@media(max-width:700px){.cfgrow{grid-template-columns:repeat(2,minmax(0,1fr))}.cfgrow b{grid-column:1/-1}}
+footer p{max-width:72ch}
+</style>
+<section class="band">
+  <details class="card cfg">
+    <summary>Ajustes: pontos, avisos e app</summary>
+    <p class="small mute">Ponto de pesca: de onde vêm vento, chuva e pressão. Ponto no mar: de onde vêm ondas, swell, água e corrente (mais afastado da costa, onde o modelo acerta mais). “Pescador olha para”: direção em graus para onde você arremessa (90 = leste).</p>
+    <div id="cfg"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="btnSave" type="button">Salvar e recarregar</button><button id="btnReset" type="button">Restaurar padrão</button><button id="btnNotif" type="button">Ativar avisos no navegador</button></div>
+    <p class="small mute" id="notifNote">Os avisos aparecem no topo da página e, se ativados, também como notificação enquanto a página estiver aberta.</p>
+  </details>
+</section>
+
+<footer class="band small mute">
+  <p><b>Fontes:</b> maré calculada no navegador a partir das previsões oficiais da Marinha para o Porto de Itajaí (34 componentes harmônicas, mesma referência da tábua). Vento, chuva, pressão, ondas, swell, água e corrente da <a href="https://open-meteo.com/">Open-Meteo</a>. Vento medido da estação do aeroporto de Navegantes (SBNF), via <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>. Sol e lua calculados no navegador. Tudo atualiza a cada 30 minutos; sem internet, a página mostra os últimos dados guardados.</p>
+  <p><b>Maré:</b> é a maré astronômica, que é o que a tábua mostra. Vento forte de sul e ressaca podem elevar o mar além do previsto. Confira a tábua em <a href="https://www.marinha.mil.br/chm/tabuas-de-mare">marinha.mil.br/chm/tabuas-de-mare</a> e os avisos de mau tempo no <a href="https://www.marinha.mil.br/chm/">Centro de Hidrografia da Marinha</a>.</p>
+  <p>O índice de pesca combina regras práticas de cada pescaria. É um guia, não garantia.</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.9.0/suncalc.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<script>
+{
+/* ---------- base ---------- */
+const TZ='America/Sao_Paulo';
+const DEFAULT=[
+  {id:'sul',name:'Barra Sul',lat:-27.001109,lon:-48.605005,mlat:-27.005,mlon:-48.585,face:95},
+  {id:'norte',name:'Barra Norte',lat:-26.973385,lon:-48.630718,mlat:-26.975,mlon:-48.600,face:85}];
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+let spots=ls.get('pescaSpots3',null);if(!Array.isArray(spots)||spots.length!==2)spots=DEFAULT.map(s=>({...s}));
+let sel=ls.get('pescaSel','sul'),prof=ls.get('pescaProf','geral'),unit=ls.get('pescaUnit','kn');
+const data={},src={w:null,m:null,o:null};let lastOk=null,obs=null;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(v,d=1)=>v==null||isNaN(v)?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:false});
+const tf=new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
+const df=new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,weekday:'short',day:'2-digit',month:'2-digit'});
+const hf=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'numeric',hourCycle:'h23'});
+const hm=d=>d?tf.format(d):'—';
+const hourOf=d=>Number(hf.format(d));
+const dayKey=d=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(d);
+const CARD=['N','NNE','NE','ENE','L','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
+const card=d=>d==null?'—':CARD[Math.round(((d%360)+360)%360/22.5)%16];
+const angDiff=(a,b)=>{let x=Math.abs(a-b)%360;return x>180?360-x:x};
+const arrow=(dir,sz=20)=>dir==null?'':`<svg class="arrow" width="${sz}" height="${sz}" viewBox="-10 -10 20 20" aria-hidden="true"><g transform="rotate(${dir+180})"><path d="M0-8L5 6 0 3-5 6Z" fill="currentColor"/></g></svg>`;
+const W=kn=>kn==null?null:unit==='kmh'?kn*1.852:kn;
+const WU=()=>unit==='kmh'?'km/h':'kn';
+const WX=c=>c==null?'':c===0?'Céu limpo':c<=2?'Parcialmente nublado':c===3?'Nublado':c<=48?'Neblina':c<=57?'Garoa':c<=67?'Chuva':c<=77?'Neve':c<=82?'Pancadas de chuva':'Trovoadas';
+const scoreColor=s=>s>=7?'var(--good)':s>=5?'var(--sea)':s>=3?'var(--warn)':'var(--bad)';
+const scoreHex=s=>s>=7.5?'#1d8a5b':s>=6.5?'#3fa36f':s>=5.5?'#1f6f8b':s>=4.5?'#5a8fa3':s>=3.5?'#c99a3a':'#c0392b';
+const scoreWord=s=>s>=7?'Ótimo':s>=5?'Bom':s>=3?'Regular':'Fraco';
+
+/* ---------- maré harmônica (ajuste às previsões oficiais da Marinha, Porto de Itajaí) ---------- */
+const TIDE={z0:0.5934,ep:Date.UTC(2024,0,1),c:[["M2",28.9841042,"M2",-0.033,-0.2516],["S2",30,"",-0.1537,0.065],["N2",28.4397295,"M2",-0.0353,0.015],["K2",30.0821373,"K2",0.0323,-0.038],["K1",15.0410686,"K1",-0.0625,0.0094],["O1",13.9430356,"O1",-0.0596,-0.0893],["P1",14.9589314,"",-0.0181,0],["Q1",13.3986609,"O1",0.0301,0.0081],["M4",57.9682084,"M4",-0.0507,0.0349],["MS4",58.9841042,"M2",-0.0185,0.0324],["MN4",57.4238337,"M4",-0.0011,-0.0199],["M3",43.4761563,"M3",-0.016,0.0295],["2N2",27.8953548,"M2",0.0058,-0.0157],["NU2",28.5125831,"M2",0.0035,-0.0074],["L2",29.5284789,"M2",-0.0012,0],["T2",29.9589333,"",-0.0049,-0.0001],["MU2",27.9682084,"M2",0.0239,0.0134],["M6",86.9523127,"M6",-0.0028,-0.0064],["2MS6",87.9682084,"M4",-0.0023,0.0123],["MK3",44.0251729,"MK3",0.0053,-0.019],["SK3",45.0410686,"K1",0.0062,0.0004],["2SK5",75.0410686,"K1",-0.0005,0.0007],["MO3",42.9271398,"MO3",0.0185,0.0046],["M8",115.9364166,"M8",-0.0004,0.0001],["SN4",58.4397295,"M2",-0.0002,-0.0028],["S4",60,"",0.0005,-0.0003],["J1",15.5854433,"K1",0.0027,-0.0013],["OO1",16.1391017,"OO1",0.0006,0.0029],["2Q1",12.8542862,"O1",-0.0045,-0.0037],["MSF",1.0158958,"M2",0.0017,-0.0046],["MM",0.5443747,"MM",0.0009,-0.0024],["MF",1.0980331,"MF",-0.0046,0.0037],["SA",0.0410686,"",-0.0002,0.0021],["SSA",0.0821373,"",-0.0055,-0.0051]]};
+const RAD=Math.PI/180;
+function nodal(ms){const d=(ms-Date.UTC(2000,0,1,12))/864e5,N=(125.0445-0.0529538*d)*RAD,c=Math.cos(N),s=Math.sin(N),c2=Math.cos(2*N),s2=Math.sin(2*N);
+  const fM2=1.0004-0.0373*c+0.0002*c2,uM2=-2.14*s,fO1=1.0089+0.1871*c-0.0147*c2,uO1=10.80*s-1.34*s2,fK1=1.0060+0.1150*c-0.0088*c2,uK1=-8.86*s+0.68*s2,fK2=1.0241+0.2863*c+0.0083*c2,uK2=-17.74*s+0.68*s2;
+  return {'':[1,0],M2:[fM2,uM2],O1:[fO1,uO1],K1:[fK1,uK1],K2:[fK2,uK2],M4:[fM2*fM2,2*uM2],M3:[fM2**1.5,1.5*uM2],M6:[fM2**3,3*uM2],M8:[fM2**4,4*uM2],MK3:[fM2*fK1,uM2+uK1],MO3:[fM2*fO1,uM2+uO1],OO1:[1+0.640*c+0.134*c2,-36.68*s+4.02*s2],MM:[1-0.130*c,0],MF:[1.043+0.414*c,-23.74*s+2.68*s2]};}
+let nodCache={k:-1,v:null};
+function tideAt(ms){const dk=Math.floor(ms/864e5);if(nodCache.k!==dk)nodCache={k:dk,v:nodal(ms)};const nd=nodCache.v,th=(ms-TIDE.ep)/36e5;let s=TIDE.z0;
+  for(const [n,w,k,a,b] of TIDE.c){const [f,u]=nd[k],x=(w*th+u)*RAD;s+=f*(a*Math.cos(x)+b*Math.sin(x));}return s;}
+const tideRate=ms=>(tideAt(ms+18e5)-tideAt(ms-18e5)); // m/h
+function tideExtremes(a,b){const st=6*6e4,raw=[];let p=tideAt(a-st),c=tideAt(a);
+  for(let t=a;t<=b;t+=st){const n=tideAt(t+st);if((c>p&&c>=n)||(c<p&&c<=n))raw.push({d:new Date(t),h:c,type:c>p?'Alta':'Baixa'});p=c;c=n;}
+  let L=raw.slice(),changed=true;while(changed){changed=false;for(let i=0;i<L.length-1;i++){if(Math.abs(L[i].h-L[i+1].h)<0.07){L.splice(i,2);changed=true;break;}}}
+  const out=[];L.forEach(e=>{const last=out[out.length-1];if(last&&last.type===e.type){if((e.type==='Alta'&&e.h>last.h)||(e.type==='Baixa'&&e.h<last.h))out[out.length-1]=e;}else out.push(e);});return out;}
+
+/* ---------- turbidez ---------- */
+const TURB=[[20,'Limpa','#2a9d8f','verde-azulada'],[40,'Levemente turva','#5f9e6e','verde'],[65,'Turva','#8a8f4e','verde-oliva'],[101,'Muito turva','#8b6b3d','barrenta']];
+const turbOf=v=>TURB.find(x=>v<x[0]);
+let camRead=ls.get('pescaCamRead',{});
+function turb(R,i,id){
+  const sum=(a,b)=>{let t=0;for(let k=Math.max(0,a);k<=b;k++)t+=R[k]?.precipitation||0;return t;};
+  const r24=sum(i-23,i),r72=sum(i-71,i),r=R[i];let v=Math.min(45,r24*2.2)+Math.min(20,(r72-r24)*.6);
+  if(r.wave_height!=null&&r.wave_height>.8)v+=Math.min(25,(r.wave_height-.8)*25);
+  if(r.wind_direction_10m!=null&&angDiff(r.wind_direction_10m,90)<60&&r.wind_speed_10m>12)v+=8;
+  if(id==='sul'){if(r.rate<-0.02)v+=8;v*=1.15;}
+  v=Math.max(0,Math.min(100,v));let t=turbOf(v),srcl='estimada';
+  const cr=camRead[id];if(cr&&cr.v!=null&&Math.abs(Date.now()-cr.t)<45*6e4&&Math.abs(r.d-Date.now())<2*36e5){v=cr.v;t=turbOf(v);srcl='câmera '+hm(new Date(cr.t));}
+  return {v,l:t[1],c:t[2],tom:t[3],r24,r72,src:srcl};
+}
+
+/* ---------- perfis de pescaria ---------- */
+const PROFILES={
+  geral:{n:'Geral',wind:[8,14,20],wave:1.6,night:0,light:1,tideW:1.5,sol:1.5,moon:'sizigia',turb:'limpa'},
+  ajing:{n:'Ajing noturno',wind:[6,10,14],wave:0.9,night:2,light:0.5,tideW:1,sol:1,moon:'escura',turb:'limpa'},
+  robalo:{n:'Robalo na barra',wind:[10,16,22],wave:1.8,night:0.5,light:1.5,tideW:2,ebb:0.75,sol:1,moon:'sizigia',turb:'turva',warmMin:20,preFront:1,foam:true},
+  anchova:{n:'Anchova no molhe',wind:[14,20,28],wave:2.2,night:0,light:1,tideW:1.5,sol:1,moon:null,turb:'limpa',coldMax:21,front:2}};
+
+function score(R,i,ctx,P,sp){
+  const r=R[i],why=[];let s=5;const add=(v,t)=>{s+=v;why.push([v,t]);};
+  const w=r.wind_speed_10m,t=r.d.getTime()+18e5;
+  if(w!=null){if(w<P.wind[0])add(1.5,'Vento fraco');else if(w<P.wind[1])add(.5,'Vento moderado');else if(w<P.wind[2])add(-1,'Vento forte');else add(-2.5,'Vento muito forte');
+    if(r.wind_direction_10m!=null){const d=angDiff(r.wind_direction_10m,sp.face);if(d>120&&w<P.wind[1])add(.5,'Vento pelas costas (arremesso a favor)');else if(d<45&&w>=10)add(-.5,'Vento de frente para o pescador');}}
+  const p3=R[i-3]?.pressure_msl;
+  if(r.pressure_msl!=null&&p3!=null){const dp=r.pressure_msl-p3;
+    if(Math.abs(dp)<1)add(.5,'Pressão estável');else if(dp<=-1&&dp>-3)add(1,'Pressão caindo devagar');else if(dp<=-3)add(-1,'Pressão despencando');else if(dp>=2)add(-1,'Pressão subindo rápido');}
+  const fr=ctx.fronts.map(f=>(f.getTime()-t)/36e5);
+  if(P.front&&fr.some(h=>h<=6&&h>=-24))add(P.front,'Frente fria passando: anchova costuma entrar');
+  if(P.preFront&&fr.some(h=>h>6&&h<=24))add(P.preFront,'Pré-frente fria');
+  if(r.rate!=null){const k=Math.abs(r.rate)/ctx.maxRate;
+    if(k>.55)add(P.tideW,r.rate>0?'Maré enchendo forte':'Maré vazando forte');else if(k>.25)add(P.tideW/3,'Maré em movimento');else add(-.5,'Maré parada (estofo)');
+    if(P.ebb&&r.rate<-0.02)add(P.ebb,'Vazante na barra');}
+  if(ctx.sol.ok){if(ctx.sol.ev.some(e=>e.k==='maior'&&Math.abs(e.d-t)<=36e5))add(P.sol,'Período solunar maior');
+    else if(ctx.sol.ev.some(e=>e.k==='menor'&&Math.abs(e.d-t)<=36e5))add(P.sol/2,'Período solunar menor');}
+  if(window.SunCalc&&P.moon){const ill=SunCalc.getMoonIllumination(r.d).fraction;
+    if(P.moon==='sizigia'&&(ill<.15||ill>.85))add(.5,ill<.15?'Perto da lua nova':'Perto da lua cheia');
+    if(P.moon==='escura'){if(ill<.3)add(1,'Lua fraca: luz artificial atrai mais');else if(ill>.75)add(-.5,'Lua forte');}}
+  const day=ctx.sun.find(x=>dayKey(x.rise)===dayKey(r.d));
+  if(day){const tw=Math.abs(day.rise-t)<=36e5||Math.abs(day.set-t)<=36e5;const night=t>day.set.getTime()+36e5||t<day.rise.getTime()-36e5;
+    if(tw)add(P.light,'Nascer/pôr do sol');else if(night&&P.night)add(P.night,'Noite');}
+  const wh=r.wave_height;if(wh!=null){if(wh>P.wave)add(-1.5,'Ondas grandes para esta pescaria');else if(wh>P.wave*.7)add(-.5,'Mar mexido');else if(P.foam&&wh>=.6)add(.5,'Espuma na arrebentação');}
+  const TB=turb(R,i,sp.id);if(P.turb==='limpa'&&TB.v>50)add(-.5,'Água turva');if(P.turb==='turva'&&TB.v>=25&&TB.v<70)add(.5,'Água levemente turva');
+  const sst=r.sea_surface_temperature;if(sst!=null){if(P.coldMax&&sst>P.coldMax)add(-.5,'Água quente para anchova');if(P.warmMin&&sst<P.warmMin)add(-.5,'Água fria para robalo');}
+  if(r.precipitation_probability!=null&&r.precipitation_probability>70)add(-.5,'Chuva provável');
+  return {s:Math.max(0,Math.min(10,s)),why};
+}
+
+/* ---------- frente fria ---------- */
+function fronts(R){const out=[];
+  for(let i=6;i<R.length-12;i++){const r=R[i];if(r.wind_direction_10m==null||r.wind_speed_10m<8)continue;const d=r.wind_direction_10m;if(d<160||d>250)continue;
+    let wasN=false;for(let k=i-12;k<i;k++){const q=R[k];if(q&&q.wind_direction_10m!=null&&(q.wind_direction_10m<=110||q.wind_direction_10m>=340)){wasN=true;break;}}
+    if(!wasN)continue;const pr=(R[i+12].pressure_msl??0)-(r.pressure_msl??0),td=(R[i-6].temperature_2m??0)-(R[i+6].temperature_2m??0);
+    if(pr>=2||td>=2){if(!out.length||r.d-out[out.length-1]>24*36e5)out.push(r.d);}}
+  return out;}
+
+/* ---------- solunar ---------- */
+function solunar(sp,a,b){const ev=[];if(!window.SunCalc)return {ev,ok:false};
+  const step=10*6e4;let prev=null,pp=null;
+  for(let t=a.getTime();t<=b.getTime();t+=step){const alt=SunCalc.getMoonPosition(new Date(t),sp.lat,sp.lon).altitude;
+    if(prev!=null&&pp!=null){if(prev>pp&&prev>=alt)ev.push({k:'maior',d:new Date(t-step),lbl:'Lua no zênite'});if(prev<pp&&prev<=alt)ev.push({k:'maior',d:new Date(t-step),lbl:'Lua no nadir'});}
+    pp=prev;prev=alt;}
+  for(let t=a.getTime()-864e5;t<=b.getTime()+864e5;t+=864e5){const d=new Date(t);const mt=SunCalc.getMoonTimes(d,sp.lat,sp.lon);
+    if(mt.rise&&mt.rise>=a&&mt.rise<=b)ev.push({k:'menor',d:mt.rise,lbl:'Nascer da lua'});if(mt.set&&mt.set>=a&&mt.set<=b)ev.push({k:'menor',d:mt.set,lbl:'Pôr da lua'});}
+  const u=[];ev.sort((x,y)=>x.d-y.d).forEach(e=>{if(!u.some(q=>q.lbl===e.lbl&&Math.abs(q.d-e.d)<3*36e5))u.push(e);});return {ev:u,ok:true};}
+
+/* ---------- carga de dados ---------- */
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
+async function loadSpot(sp){
+  const q=(la,lo)=>`latitude=${la}&longitude=${lo}&timezone=${encodeURIComponent(TZ)}&past_days=3&forecast_days=7`;
+  const wU=`https://api.open-meteo.com/v1/forecast?${q(sp.lat,sp.lon)}&hourly=temperature_2m,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability,precipitation,cloud_cover,weather_code&daily=sunrise,sunset&wind_speed_unit=kn`;
+  const mU=`https://marine-api.open-meteo.com/v1/marine?${q(sp.mlat,sp.mlon)}&cell_selection=sea&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,sea_surface_temperature,ocean_current_velocity,ocean_current_direction`;
+  const [w,m]=await Promise.allSettled([getJSON(wU),getJSON(mU)]);
+  src.w=w.status==='fulfilled';src.m=m.status==='fulfilled';
+  if(!src.w)throw w.reason;
+  const Wd=w.value,off=Wd.utc_offset_seconds||0,toMs=t=>Date.parse(t+'Z')-off*1000;
+  const mm={};if(src.m){const M=m.value.hourly;M.time.forEach((t,i)=>{const o={};for(const k in M)if(k!=='time')o[k]=M[k][i];mm[t]=o;});}
+  const H=Wd.hourly;
+  const raw=H.time.map((t,i)=>{const o={ms:toMs(t)};for(const k in H)if(k!=='time')o[k]=H[k][i];Object.assign(o,mm[t]||{});return o;});
+  const sun=(Wd.daily?.time||[]).map((t,i)=>({rise:toMs(Wd.daily.sunrise[i]),set:toMs(Wd.daily.sunset[i])}));
+  const pack={raw,sun,marineOk:src.m,ts:Date.now()};ls.set('pescaCache_'+sp.id,pack);
+  return build(sp,pack);
+}
+function build(sp,pack){
+  const rows=pack.raw.map(o=>({...o,d:new Date(o.ms)}));
+  rows.forEach(r=>{r.tide=tideAt(r.ms);r.rate=tideRate(r.ms);});
+  const maxRate=Math.max(0.01,...rows.map(r=>Math.abs(r.rate)));
+  const sun=pack.sun.map(x=>({rise:new Date(x.rise),set:new Date(x.set)}));
+  const a=rows[0].d,b=rows[rows.length-1].d;
+  const ext=tideExtremes(a.getTime(),b.getTime());
+  const sol=solunar(sp,a,b),fr=fronts(rows);
+  const D={rows,ext,sun,sol,fronts:fr,maxRate,marineOk:pack.marineOk,ts:pack.ts};
+  rescore(D,sp);return D;
+}
+function rescore(D,sp){D.rows.forEach((r,i)=>{r.score=score(D.rows,i,D,PROFILES[prof],sp);});}
+async function loadObs(){
+  try{const j=await getJSON('https://mesonet.agron.iastate.edu/api/1/currents.json?station=SBNF');const d=j.data&&j.data[0];if(!d)throw new Error('sem dados');
+    let p=null;const mq=/\bQ(\d{4})\b/.exec(d.raw||'');if(mq)p=+mq[1];else if(d.alti)p=d.alti*33.8639;
+    obs={t:new Date(d.utc_valid),sknt:d.sknt,drct:d.drct,gust:d.gust,tmp:d.tmpf!=null?(d.tmpf-32)/1.8:null,p,raw:d.raw};src.o=true;
+  }catch(e){src.o=false;}
+}
+function nowIdx(rows){const n=Date.now();let k=rows.findIndex(r=>r.d.getTime()>n)-1;return k<0?0:k;}
+
+/* ---------- avisos ---------- */
+function alertsFor(){const out=[];const n=Date.now();
+  spots.forEach(sp=>{const D=data[sp.id];if(!D||D.err)return;const R=D.rows,i=nowIdx(R),nx=R.slice(i,i+12);
+    const wmax=Math.max(...nx.map(r=>r.wave_height??0)),gmax=Math.max(...nx.map(r=>r.wind_gusts_10m??0));
+    if(wmax>2||gmax>30)out.push({k:'danger:'+sp.id+':'+dayKey(new Date()),cls:'danger',ic:'!',t:`Mar perigoso na ${sp.name}`,s:`Próximas 12 h: ondas até ${nf(wmax,1)} m, rajadas até ${nf(W(gmax),0)} ${WU()}. Evite a ponta do molhe.`});});
+  const D=data[sel]||data.sul;if(D&&!D.err){const f=D.fronts.find(x=>x.getTime()>n-12*36e5&&x.getTime()<n+72*36e5);
+    if(f){const h=(f.getTime()-n)/36e5;out.push({k:'front:'+dayKey(f),cls:'front',ic:'≋',t:h<=0?'Frente fria passando agora':`Frente fria prevista: ${df.format(f)} por volta das ${hm(f)}`,s:'Sinais no modelo: vento virando para sul/sudoeste, pressão subindo e temperatura caindo. Costuma trazer anchova e mexer o mar.'});}}
+  spots.forEach(sp=>{const D=data[sp.id];if(!D||D.err)return;const R=D.rows,i=nowIdx(R);const best=R.slice(i,i+6).find(r=>r.score.s>=7.5);
+    if(best)out.push({k:'good:'+prof+':'+sp.id+':'+best.ms,cls:'good',ic:'✓',t:`Janela ótima na ${sp.name} às ${hm(best.d)}`,s:`${PROFILES[prof].n}: índice ${nf(best.score.s,1)}. ${best.score.why.filter(x=>x[0]>0).slice(0,3).map(x=>x[1]).join(' · ')}`});});
+  return out;}
+function renderAlerts(){const A=alertsFor();$('alerts').innerHTML=A.map(a=>`<div class="alert ${a.cls}"><span class="ic">${a.ic}</span><div><b>${esc(a.t)}</b><span class="small">${esc(a.s)}</span></div></div>`).join('');$('alerts').style.display=A.length?'':'none';
+  if(ls.get('pescaNotif',false)&&'Notification' in window&&Notification.permission==='granted'){const fired=ls.get('pescaFired',[]);
+    A.forEach(a=>{if(!fired.includes(a.k)){try{new Notification(a.t,{body:a.s});}catch(e){}fired.push(a.k);}});ls.set('pescaFired',fired.slice(-60));}}
+
+/* ---------- render: condições ---------- */
+function renderSpots(){
+  $('spots').innerHTML=spots.map(sp=>{const D=data[sp.id];let sc='—',sub='Carregando…',col='var(--mute)';
+    if(D?.err)sub='Erro ao buscar dados';
+    else if(D){const r=D.rows[nowIdx(D.rows)];sc=nf(r.score.s,1);col=scoreColor(r.score.s);
+      sub=`${arrow(r.wind_direction_10m,16)}${card(r.wind_direction_10m)} ${nf(W(r.wind_speed_10m),0)} ${WU()} · ondas ${nf(r.wave_height,1)} m · ${esc(scoreWord(r.score.s))}`;}
+    return `<button class="spot card" type="button" data-id="${esc(sp.id)}" aria-pressed="${sp.id===sel}"><span class="sc" style="color:${col}">${sc}</span><b>${esc(sp.name)}</b><span class="small mute">${sub}</span></button>`;}).join('');
+}
+function render(){
+  renderSpots();renderAlerts();renderSrc();
+  const D=data[sel],sp=spots.find(s=>s.id===sel);
+  if(!D||D.err){$('idx').innerHTML=`<div class="mute">Índice de pesca agora</div><div class="big num">—</div><p class="small">${D?.err?'Não foi possível buscar os dados. Verifique a internet e tente “Atualizar agora”.':'Carregando…'}</p>`;return;}
+  const R=D.rows,i=nowIdx(R),r=R[i],S=r.score,P=PROFILES[prof];
+  $('idx').innerHTML=`<div class="mute">Índice agora · ${esc(sp.name)} · ${esc(P.n)}</div>
+    <div style="display:flex;align-items:baseline;gap:10px"><span class="big" style="color:${scoreColor(S.s)}">${nf(S.s,1)}</span><span class="num" style="font-size:28px">${scoreWord(S.s)}</span></div>
+    <div class="meter"><i style="width:${S.s*10}%;background:${scoreColor(S.s)}"></i></div>
+    <ul class="why">${S.why.map(([v,t])=>`<li><span class="${v>=0?'p':'n'}">${v>0?'+':''}${nf(v,v%1?(v*4%2?2:1):0)}</span>${esc(t)}</li>`).join('')}</ul>`;
+  const p3=R[i-3]?.pressure_msl,dp=r.pressure_msl!=null&&p3!=null?r.pressure_msl-p3:null;
+  const nextE=D.ext.filter(e=>e.d>Date.now()).slice(0,2);
+  const rel=r.wind_direction_10m==null?'':(d=>d<45?'de frente p/ pescador':d>120?'pelas costas':'de lado')(angDiff(r.wind_direction_10m,sp.face));
+  const tideNow=tideAt(Date.now()),rt=tideRate(Date.now());
+  const tide=rt>0.02?'Enchendo':rt<-0.02?'Vazando':'Estofo';
+  const TB=turb(R,i,sel);
+  const d72=r.sea_surface_temperature!=null&&R[i-72]?.sea_surface_temperature!=null?r.sea_surface_temperature-R[i-72].sea_surface_temperature:null;
+  const T=[
+    ['Vento',`${arrow(r.wind_direction_10m,26)}${nf(W(r.wind_speed_10m),0)} <small>${WU()}</small>`,`${card(r.wind_direction_10m)} (${nf(r.wind_direction_10m,0)}°) · ${rel}`],
+    ['Rajadas',`${nf(W(r.wind_gusts_10m),0)} <small>${WU()}</small>`,'Previsão para esta hora'],
+    ['Pressão',`${nf(r.pressure_msl,0)} <small>hPa</small>`,dp==null?'—':`${dp>0.5?'Subindo':dp<-0.5?'Caindo':'Estável'} (${dp>0?'+':''}${nf(dp,1)} em 3 h)`],
+    ['Maré',`${tide} <small>${nf(tideNow,2)} m</small>`,nextE.map(e=>`${e.type} ${hm(e.d)} (${nf(e.h,1)} m)`).join(' · ')||'—'],
+    ['Ondas',`${nf(r.wave_height,1)} <small>m</small>`,r.wave_period!=null?`${nf(r.wave_period,0)} s · de ${card(r.wave_direction)}`:'Sem dados do mar'],
+    ['Swell',`${nf(r.swell_wave_height,1)} <small>m</small>`,r.swell_wave_period!=null?`${nf(r.swell_wave_period,0)} s · de ${card(r.swell_wave_direction)}`:'—'],
+    ['Água',`${nf(r.sea_surface_temperature,1)} <small>°C</small>`,d72==null?'Superfície':`${d72>0?'+':''}${nf(d72,1)} °C em 3 dias`],
+    ['Turbidez',`<span class="sw" style="width:18px;height:18px;vertical-align:-1px;background:${TB.c}"></span> ${TB.l}`,`${TB.tom} · ${TB.src} · chuva 72 h ${nf(TB.r72,0)} mm`],
+    ['Ar',`${nf(r.temperature_2m,0)} <small>°C</small>`,esc(WX(r.weather_code))+` · nuvens ${nf(r.cloud_cover,0)}%`],
+    ['Corrente',`${nf(r.ocean_current_velocity!=null?r.ocean_current_velocity/1.852:null,1)} <small>kn</small>`,r.ocean_current_direction!=null?`${arrow(r.ocean_current_direction+180,16)}para ${card(r.ocean_current_direction)}`:'—'],
+    ['Chuva',`${nf(r.precipitation_probability,0)} <small>%</small>`,`${nf(r.precipitation,1)} mm nesta hora`]];
+  $('tiles').innerHTML=T.map(([l,v,s])=>`<div class="card tile"><div class="lbl">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+  drawTide();drawSST();renderObs(r);renderWins(D,i);renderHours(D,i);renderAstro(D);
+  if(!$('tab-semana').hidden)renderWeek();
+}
+function renderSrc(){const f=(ok,l)=>`<span class="${ok==null?'':ok?'ok':'no'}">${ok==null?'○':ok?'●':'✕'} ${l}</span>`;
+  $('src').innerHTML=f(src.w,'Tempo')+f(src.m,'Mar')+f(true,'Maré (tábua)')+f(src.o,'Vento medido');}
+
+function drawTide(){
+  const D=data[sel],s=$('tideSvg');if(!D||D.err)return;const Wd=s.clientWidth,H=s.clientHeight;if(!Wd)return;
+  const n=Date.now(),a=n-6*36e5,b=n+42*36e5,narrow=Wd<520,pl=narrow?8:40,pr=8,pt=34,pb=34;
+  const pts=[];for(let t=a;t<=b;t+=15*6e4)pts.push([t,tideAt(t)]);
+  const hs=pts.map(p=>p[1]),lo=Math.min(...hs)-.08,hi=Math.max(...hs)+.12;
+  const X=t=>pl+(t-a)/(b-a)*(Wd-pl-pr),Y=h=>pt+(hi-h)/(hi-lo)*(H-pt-pb);
+  const d='M'+pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('L');
+  let g='';
+  D.sol.ev.forEach(e=>{const w=e.k==='maior'?36e5:18e5,x1=Math.max(pl,X(e.d-w)),x2=Math.min(Wd-pr,X(+e.d+w));if(x2<=x1)return;
+    g+=`<rect x="${x1}" y="${pt-10}" width="${x2-x1}" height="${H-pt-pb+10}" fill="${e.k==='maior'?'#e4572e':'#b7791f'}" opacity="${e.k==='maior'?.14:.12}"/>`;});
+  for(let t=new Date(a).setMinutes(0,0,0)+36e5;t<=b;t+=36e5){const hr=hourOf(new Date(t));
+    if(hr===0){const x=X(t);g+=`<line x1="${x}" x2="${x}" y1="${pt-14}" y2="${H-pb}" stroke="currentColor" opacity=".25"/><text x="${x+4}" y="${pt-18}" font-size="12" fill="currentColor" opacity=".7">${esc(df.format(new Date(t)))}</text>`;}
+    if(hr%(narrow?12:6)===0)g+=`<text x="${X(t)}" y="${H-pb+18}" font-size="12" text-anchor="middle" fill="currentColor" opacity=".6">${String(hr).padStart(2,'0')}h</text>`;}
+  g+=`<path d="${d}L${X(b)},${H-pb}L${X(a)},${H-pb}Z" fill="var(--sea)" opacity=".16"/><path d="${d}" fill="none" stroke="var(--sea)" stroke-width="3"/>`;
+  const xn=X(n);g+=`<line x1="${xn}" x2="${xn}" y1="${pt-6}" y2="${H-pb}" stroke="#e4572e" stroke-width="2" stroke-dasharray="4 3"/><circle cx="${xn}" cy="${Y(tideAt(n))}" r="5" fill="#e4572e"/><text x="${xn+6}" y="${H-pb-6}" font-size="12" font-weight="600" fill="#e4572e">agora</text>`;
+  D.ext.filter(e=>e.d>=a&&e.d<=b).forEach(e=>{const x=X(e.d.getTime()),y=Y(e.h),up=e.type==='Alta';
+    g+=`<circle cx="${x}" cy="${y}" r="4.5" fill="var(--card)" stroke="var(--sea)" stroke-width="2.5"/><text x="${Math.min(Wd-30,Math.max(30,x))}" y="${up?y-10:y+20}" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor">${hm(e.d)}${narrow?'':' · '+nf(e.h,1)+' m'}</text>`;});
+  if(!narrow)[lo+.08,(lo+hi)/2,hi-.12].forEach(h=>{g+=`<text x="${pl-6}" y="${Y(h)+4}" font-size="11" text-anchor="end" fill="currentColor" opacity=".55">${nf(h,1)}</text>`;});
+  s.innerHTML=g;
+}
+function drawSST(){
+  const D=data[sel],s=$('sstSvg');if(!D||D.err)return;const Wd=s.clientWidth,H=s.clientHeight;if(!Wd)return;
+  const pts=D.rows.filter(r=>r.sea_surface_temperature!=null).map(r=>[r.ms,r.sea_surface_temperature]);
+  if(pts.length<3){s.innerHTML=`<text x="${Wd/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6">Sem dados da água</text>`;$('sstNote').textContent='';return;}
+  const a=pts[0][0],b=pts[pts.length-1][0],vs=pts.map(p=>p[1]),lo=Math.min(...vs)-.3,hi=Math.max(...vs)+.3,pl=34,pr=10,pt=16,pb=26;
+  const X=t=>pl+(t-a)/(b-a)*(Wd-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+  const d='M'+pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('L');const n=Date.now();
+  let g=`<rect x="${pl}" y="${pt}" width="${Math.max(0,X(n)-pl)}" height="${H-pt-pb}" fill="currentColor" opacity=".05"/>`;
+  for(let t=new Date(a).setHours(0,0,0,0)+864e5;t<b;t+=864e5){const x=X(t);if(x<pl)continue;g+=`<line x1="${x}" x2="${x}" y1="${pt}" y2="${H-pb}" stroke="currentColor" opacity=".12"/>`;if(Wd>420||((t/864e5)|0)%2===0)g+=`<text x="${x+3}" y="${H-pb+16}" font-size="11" fill="currentColor" opacity=".6">${esc(df.format(new Date(t+6*36e5)).slice(0,3))}</text>`;}
+  g+=`<path d="${d}" fill="none" stroke="#e4572e" stroke-width="2.5"/>`;
+  [lo+.3,hi-.3].forEach(v=>{g+=`<text x="${pl-4}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="currentColor" opacity=".6">${nf(v,1)}°</text>`;});
+  const xn=X(n);g+=`<line x1="${xn}" x2="${xn}" y1="${pt}" y2="${H-pb}" stroke="#e4572e" stroke-dasharray="3 3"/><text x="${Math.min(xn+4,Wd-40)}" y="${pt+10}" font-size="11" font-weight="600" fill="#e4572e">agora</text>`;
+  s.innerHTML=g;const i=nowIdx(D.rows),fut=D.rows[Math.min(D.rows.length-1,i+72)]?.sea_surface_temperature,cur=D.rows[i].sea_surface_temperature;
+  $('sstNote').textContent=fut!=null&&cur!=null?`Próx. 3 dias: ${fut-cur>0?'+':''}${nf(fut-cur,1)} °C`:'';
+}
+function renderObs(r){
+  const el=$('obs');if(!obs){el.innerHTML=`<h2>Vento medido</h2><p class="small mute">${src.o===false?'Estação de Navegantes indisponível agora.':'Carregando…'}</p>`;return;}
+  const age=Math.round((Date.now()-obs.t)/6e4),hasW=obs.sknt!=null;
+  const diff=hasW&&r.wind_speed_10m!=null?obs.sknt-r.wind_speed_10m:null;
+  el.innerHTML=`<h2>Vento medido</h2><div class="small mute">Aeroporto de Navegantes · há ${age<90?age+' min':Math.round(age/60)+' h'}</div>
+   <div class="num" style="font-size:40px;margin:6px 0">${hasW?`${arrow(obs.drct,26)}${nf(W(obs.sknt),0)} <small style="font-size:18px" class="mute">${WU()}</small>`:'Sem leitura de vento'}</div>
+   <div class="ev"><span>Direção</span><b>${hasW?card(obs.drct)+' ('+nf(obs.drct,0)+'°)':'—'}</b></div>
+   <div class="ev"><span>Rajada</span><b>${obs.gust!=null?nf(W(obs.gust),0)+' '+WU():'—'}</b></div>
+   <div class="ev"><span>Pressão</span><b>${obs.p!=null?nf(obs.p,0)+' hPa':'—'}</b></div>
+   <div class="ev"><span>Previsão × medido</span><b>${diff==null?'—':(Math.abs(diff)<3?'Batendo':diff>0?'Ventando mais que o previsto':'Ventando menos que o previsto')}</b></div>
+   <p class="small mute" style="margin:8px 0 0">Estação a ~13 km ao norte, em terra. Serve para conferir se a previsão está acertando.</p>`;
+}
+function renderWins(D,i){
+  $('winsTitle').textContent=`Melhores janelas (48 h) · ${PROFILES[prof].n}`;
+  const R=D.rows.slice(i,i+48);const wins=[];let cur=null;
+  R.forEach(r=>{if(r.score.s>=6.5){if(cur&&r.d-cur.end<=36e5+1){cur.end=r.d;cur.rs.push(r);}else{cur={start:r.d,end:r.d,rs:[r]};wins.push(cur);}}else cur=null;});
+  let list=wins.map(w=>({...w,avg:w.rs.reduce((a,r)=>a+r.score.s,0)/w.rs.length})).sort((x,y)=>y.avg-x.avg).slice(0,4);
+  if(!list.length)list=[...R].sort((x,y)=>y.score.s-x.score.s).slice(0,3).map(r=>({start:r.d,end:r.d,rs:[r],avg:r.score.s}));
+  list.sort((x,y)=>x.start-y.start);
+  $('wins').innerHTML=list.map(w=>{const best=w.rs.reduce((a,r)=>r.score.s>a.score.s?r:a);
+    const why=best.score.why.filter(x=>x[0]>0).sort((x,y)=>y[0]-x[0]).slice(0,3).map(x=>esc(x[1])).join(' · ');
+    return `<div class="card win"><div class="small mute">${esc(df.format(w.start))}</div><div class="when">${hm(w.start)} – ${hm(new Date(w.end.getTime()+36e5))}</div>
+    <div style="margin:6px 0"><span class="chip" style="background:${scoreColor(w.avg)}">${nf(w.avg,1)}</span> <span class="small">${scoreWord(w.avg)}</span></div>
+    <div class="small mute">${why}</div><div class="small">${arrow(best.wind_direction_10m,14)}${card(best.wind_direction_10m)} ${nf(W(best.wind_speed_10m),0)} ${WU()} · ondas ${nf(best.wave_height,1)} m</div></div>`;}).join('');
+}
+function renderHours(D,i){
+  const R=D.rows.slice(i,i+36);let lastDay='';
+  const body=R.map(r=>{const dk=dayKey(r.d);let pre='';if(dk!==lastDay){lastDay=dk;pre=`<tr class="day"><td colspan="9">${esc(df.format(r.d))}</td></tr>`;}
+    const tr=r.rate>0.02?'↑':r.rate<-0.02?'↓':'·';
+    return pre+`<tr><td>${hm(r.d)}</td><td><span class="chip" style="background:${scoreColor(r.score.s)}">${nf(r.score.s,1)}</span></td><td>${arrow(r.wind_direction_10m,14)}${card(r.wind_direction_10m)}</td><td>${nf(W(r.wind_speed_10m),0)} / ${nf(W(r.wind_gusts_10m),0)}</td><td>${nf(r.wave_height,1)} m · ${nf(r.wave_period,0)} s</td><td>${tr} ${nf(r.tide,2)} m</td><td>${nf(r.pressure_msl,0)}</td><td>${nf(r.precipitation_probability,0)}%</td><td>${nf(r.temperature_2m,0)}°</td></tr>`;}).join('');
+  $('hours').innerHTML=`<table><thead><tr><th>Hora</th><th>Índice</th><th>Direção</th><th>Vento / rajada (${WU()})</th><th>Ondas</th><th>Maré</th><th>Pressão (hPa)</th><th>Chuva</th><th>Ar</th></tr></thead><tbody>${body}</tbody></table>`;
+}
+function renderAstro(D){
+  const today=dayKey(new Date()),sun=D.sun.find(x=>dayKey(x.rise)===today)||D.sun[3]||D.sun[0];
+  let moon='<p class="small mute">Cálculo da lua indisponível (sem internet para carregar o script).</p>';
+  if(window.SunCalc){const il=SunCalc.getMoonIllumination(new Date()),ph=il.phase;
+    const name=ph<.03||ph>.97?'Lua nova':ph<.22?'Crescente':ph<.28?'Quarto crescente':ph<.47?'Crescente gibosa':ph<.53?'Lua cheia':ph<.72?'Minguante gibosa':ph<.78?'Quarto minguante':'Minguante';
+    const k=Math.cos(ph*2*Math.PI),sweep=ph<.5?1:0;
+    const svg=`<svg width="56" height="56" viewBox="-30 -30 60 60" aria-hidden="true"><circle r="26" fill="currentColor" opacity=".15"/><path d="M0,-26A26,26 0 0 ${sweep} 0,26A${Math.abs(26*k)},26 0 0 ${(k>0)===(ph<.5)?0:1} 0,-26Z" fill="currentColor" opacity=".85"/></svg>`;
+    moon=`<div class="moon">${svg}<div><div class="num" style="font-size:26px">${name}</div><div class="small mute">${nf(il.fraction*100,0)}% iluminada</div></div></div>`;}
+  const n=Date.now(),ev=D.sol.ev.filter(e=>+e.d>n-36e5).slice(0,6);
+  $('astro').innerHTML=`<div class="card"><div class="mute small">Sol hoje</div><div class="ev"><span>Nascer</span><b class="num" style="font-size:22px">${hm(sun?.rise)}</b></div><div class="ev"><span>Pôr</span><b class="num" style="font-size:22px">${hm(sun?.set)}</b></div><p class="small mute">A hora antes e depois de cada um costuma render mais.</p></div>
+  <div class="card"><div class="mute small" style="margin-bottom:8px">Lua</div>${moon}</div>
+  <div class="card"><div class="mute small">Próximos períodos solunares</div>${ev.length?ev.map(e=>`<div class="ev"><span>${e.k==='maior'?'Maior':'Menor'} · ${esc(e.lbl)}<br><span class="small mute">${esc(df.format(e.d))}</span></span><b class="num" style="font-size:20px;white-space:nowrap">${hm(new Date(e.d-(e.k==='maior'?36e5:18e5)))}–${hm(new Date(+e.d+(e.k==='maior'?36e5:18e5)))}</b></div>`).join(''):'<p class="small mute">Sem dados.</p>'}</div>`;
+}
+
+/* ---------- render: 7 dias ---------- */
+function renderWeek(){
+  const D=data[sel];if(!D||D.err)return;const sp=spots.find(s=>s.id===sel);
+  $('heatTitle').textContent=`Índice hora a hora — 7 dias · ${sp.name} · ${PROFILES[prof].n}`;
+  const byDay={};D.rows.forEach(r=>{const k=dayKey(r.d);(byDay[k]=byDay[k]||[]).push(r);});
+  const today=dayKey(new Date()),keys=Object.keys(byDay).filter(k=>k>=today).slice(0,7);
+  let h='<span></span>'+Array.from({length:24},(_,i)=>`<span class="h">${i%6===0?String(i).padStart(2,'0'):''}</span>`).join('');
+  keys.forEach(k=>{const rs=byDay[k],m={};rs.forEach(r=>m[hourOf(r.d)]=r);
+    h+=`<span class="d">${esc(df.format(rs[0].d))}</span>`+Array.from({length:24},(_,i)=>{const r=m[i];return r?`<i style="background:${scoreHex(r.score.s)}" title="${esc(hm(r.d))} · ${nf(r.score.s,1)}"></i>`:'<i></i>';}).join('');});
+  $('heat').innerHTML=h;
+  $('days').innerHTML=keys.map(k=>{const rs=byDay[k];let best=null,bv=-1;for(let j=0;j<rs.length-1;j++){const v=(rs[j].score.s+rs[j+1].score.s)/2;if(v>bv){bv=v;best=rs[j];}}
+    const e=D.ext.filter(x=>dayKey(x.d)===k),hiH=Math.max(...e.filter(x=>x.type==='Alta').map(x=>x.h)),loH=Math.min(...e.filter(x=>x.type==='Baixa').map(x=>x.h)),rng=isFinite(hiH)&&isFinite(loH)?hiH-loH:null;
+    const wmax=Math.max(...rs.map(r=>r.wind_speed_10m??0)),wv=Math.max(...rs.map(r=>r.wave_height??0)),rain=rs.reduce((a,r)=>a+(r.precipitation||0),0);
+    const sst=rs.filter(r=>r.sea_surface_temperature!=null),sAvg=sst.length?sst.reduce((a,r)=>a+r.sea_surface_temperature,0)/sst.length:null;
+    const fr=D.fronts.some(f=>dayKey(f)===k);
+    const wd=rs[12]?.wind_direction_10m;
+    return `<div class="card dayc"><div class="dt">${esc(df.format(rs[0].d))}${fr?'<span class="tag">frente fria</span>':''}</div>
+      <div style="margin:6px 0"><span class="chip" style="background:${scoreColor(bv)}">${nf(bv,1)}</span> <span class="small">melhor às ${best?hm(best.d):'—'}–${best?hm(new Date(best.d.getTime()+2*36e5)):'—'}</span></div>
+      <ul><li><span>Vento máx.</span><span>${arrow(wd,14)}${nf(W(wmax),0)} ${WU()}</span></li><li><span>Ondas máx.</span><span>${nf(wv,1)} m</span></li>
+      <li><span>Maré</span><span>${rng==null?'—':(rng>=0.9?'Grande (sizígia)':rng<=0.5?'Pequena (quadratura)':'Média')} · ${nf(rng,1)} m</span></li>
+      <li><span>Altas</span><span>${e.filter(x=>x.type==='Alta').map(x=>hm(x.d)).join(' · ')||'—'}</span></li>
+      <li><span>Chuva</span><span>${nf(rain,0)} mm</span></li><li><span>Água</span><span>${nf(sAvg,1)} °C</span></li></ul></div>`;}).join('');
+}
+
+/* ---------- mapa ---------- */
+let map=null,markers={},mpts={},satLayer=null;
+function initMap(){
+  if(map||!window.L)return;
+  map=L.map('map').setView([-26.9872,-48.6179],14);
+  const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagem © Esri, Maxar, Earthstar'}).addTo(map);
+  const ruas=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
+  const nomes=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,pane:'shadowPane'}).addTo(map);
+  L.control.layers({'Satélite':sat,'Ruas':ruas},{'Nomes':nomes},{position:'topright'}).addTo(map);
+  L.control.scale({imperial:false}).addTo(map);
+  $('satDate').value=dayKey(new Date(Date.now()-864e5));$('satDate').max=dayKey(new Date());
+  ['satLayer','satDate','satOp'].forEach(id=>$(id).addEventListener('input',setSat));
+  $('turbLegend').innerHTML=TURB.map(t=>`<div class="lg"><span class="sw" style="background:${t[2]}"></span>${t[1]} <span class="mute small">(${t[3]})</span></div>`).join('');
+  updateMarkers();
+}
+function setSat(){if(!map)return;if(satLayer){map.removeLayer(satLayer);satLayer=null;}
+  const ly=$('satLayer').value,dt=$('satDate').value||dayKey(new Date(Date.now()-864e5));if(!ly)return;
+  satLayer=L.tileLayer(`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/${ly}/default/${dt}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`,{maxNativeZoom:9,maxZoom:19,opacity:+$('satOp').value,attribution:'NASA GIBS / EOSDIS'}).addTo(map);}
+function arr(dir,len,color,w,dash){if(dir==null)return '';const a=(dir-90)*RAD,x=Math.cos(a)*len,y=Math.sin(a)*len,h=8;
+  const bx=x-Math.cos(a)*h,by=y-Math.sin(a)*h,px=-Math.sin(a)*h*.6,py=Math.cos(a)*h*.6;
+  return `<line x1="${Math.cos(a)*20}" y1="${Math.sin(a)*20}" x2="${bx}" y2="${by}" stroke="${color}" stroke-width="${w}" stroke-linecap="round" ${dash?'stroke-dasharray="5 3"':''}/><path d="M${x},${y}L${bx+px},${by+py}L${bx-px},${by-py}Z" fill="${color}"/>`;}
+function updateMarkers(){
+  if(!map)return;
+  spots.forEach(sp=>{const D=data[sp.id];if(!D||D.err)return;const R=D.rows,i=nowIdx(R),r=R[i],TB=turb(R,i,sp.id),sc=r.score.s;
+    const ws=r.wind_speed_10m||0,wlen=Math.min(68,42+ws*1.4),rt=tideRate(Date.now());
+    const tdir=Math.abs(rt)<=0.02?null:(rt>0?sp.face+180:sp.face),tlen=Math.min(60,38+Math.abs(rt)/D.maxRate*22);
+    const svg=`<svg width="140" height="140" viewBox="-70 -70 140 140">${arr(r.ocean_current_direction,46,'#facc15',3)}${arr(tdir,tlen,'#38bdf8',4,true)}${arr(r.wind_direction_10m==null?null:r.wind_direction_10m+180,wlen,'#000',7)}${arr(r.wind_direction_10m==null?null:r.wind_direction_10m+180,wlen,'#fff',4)}
+      <circle r="19" fill="#0d2430" stroke="${TB.c}" stroke-width="6"/><text y="6" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="18" fill="${sc>=7?'#4cc98d':sc>=5?'#7dd3fc':sc>=3?'#f0b04a':'#ff7a6b'}">${nf(sc,1)}</text></svg>`;
+    const icon=L.divIcon({className:'mk',html:svg+`<span class="mkname">${esc(sp.name)}</span>`,iconSize:[140,140],iconAnchor:[70,70],popupAnchor:[0,-26]});
+    const nx=D.ext.filter(e=>e.d>Date.now()).slice(0,2).map(e=>`${e.type} ${hm(e.d)}`).join(' · ');
+    const pop=`<b>${esc(sp.name)}</b> · ${esc(PROFILES[prof].n)} ${nf(sc,1)} (${scoreWord(sc)})<table class="pop">
+      <tr><td>Vento</td><td>${card(r.wind_direction_10m)} ${nf(W(ws),0)} ${WU()} (rajada ${nf(W(r.wind_gusts_10m),0)})</td></tr>
+      <tr><td>Maré</td><td>${rt>0.02?'Enchendo':rt<-0.02?'Vazando':'Estofo'} ${nf(tideAt(Date.now()),2)} m${nx?' · '+nx:''}</td></tr>
+      <tr><td>Ondas</td><td>${nf(r.wave_height,1)} m · ${nf(r.wave_period,0)} s de ${card(r.wave_direction)}</td></tr>
+      <tr><td>Corrente</td><td>${nf(r.ocean_current_velocity!=null?r.ocean_current_velocity/1.852:null,1)} kn para ${card(r.ocean_current_direction)}</td></tr>
+      <tr><td>Água</td><td>${nf(r.sea_surface_temperature,1)} °C</td></tr>
+      <tr><td>Turbidez</td><td><span class="sw" style="width:12px;height:12px;vertical-align:-1px;background:${TB.c}"></span> ${TB.l} (${TB.src})</td></tr></table>`;
+    if(markers[sp.id]){markers[sp.id].setLatLng([sp.lat,sp.lon]).setIcon(icon).setPopupContent(pop);mpts[sp.id].setLatLng([sp.mlat,sp.mlon]);}
+    else{markers[sp.id]=L.marker([sp.lat,sp.lon],{icon}).bindPopup(pop).addTo(map);mpts[sp.id]=L.circleMarker([sp.mlat,sp.mlon],{radius:5,color:'#fff',weight:2,fillColor:'#38bdf8',fillOpacity:1}).bindTooltip('Ponto de mar · '+sp.name).addTo(map);}});
+}
+
+/* ---------- câmeras + cor da água ---------- */
+const CAMS=[{id:'sul',n:'Barra Sul · Praça Parque Unipraias',u:'https://5a8d73edc0407.streamlock.net/bnutv200/bnutv20008.stream/playlist.m3u8',p:'https://bnu.tv/balneario-camboriu/camera-aovivo-parqueunipraias/'},
+  {id:'norte',n:'Barra Norte · Hotel Marambaia',u:'https://5a8d73edc0407.streamlock.net/bnutv200/bnutv20002.stream/playlist.m3u8',p:'https://bnu.tv/balneario-camboriu/camera-ao-vivo-hotelmarambaia-balneariocamboriu/'}];
+const players=[];let camsOn=false,camTimer=null;let camPt=ls.get('pescaCamPt',{sul:[.5,.7],norte:[.5,.7]});
+function startCams(){
+  if(camsOn)return;camsOn=true;
+  $('cams').innerHTML=CAMS.map((c,k)=>`<div class="card cam"><h3>${esc(c.n)}</h3><div class="vwrap" id="w${k}"><video id="v${k}" controls muted autoplay playsinline crossorigin="anonymous"></video><div class="pin" id="pin${k}"></div><div class="pick" id="pk${k}" data-k="${k}"></div></div>
+    <div id="e${k}"></div><div class="camcol" id="cc${k}"><span class="sw" style="background:var(--line)"></span><span class="mute">Lendo cor da água…</span></div>
+    <div class="camfoot"><span class="live">Ao vivo</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-pick="${k}">Escolher ponto da água</button><button type="button" data-re="${k}">Recarregar</button><a href="${esc(c.p)}" target="_blank" rel="noopener">Abrir no BNU.tv</a></span></div></div>`).join('');
+  CAMS.forEach((c,k)=>{play(k);placePin(k);});
+  $('cams').addEventListener('click',e=>{const b=e.target.closest('[data-re]');if(b)play(+b.dataset.re);const p=e.target.closest('[data-pick]');if(p){$('pk'+p.dataset.pick).classList.toggle('on');}
+    const pk=e.target.closest('.pick');if(pk){const k=+pk.dataset.k,rc=pk.getBoundingClientRect(),v=$('v'+k).getBoundingClientRect();camPt[CAMS[k].id]=[(e.clientX-v.left)/v.width,(e.clientY-v.top)/v.height];ls.set('pescaCamPt',camPt);pk.classList.remove('on');placePin(k);sampleCam(k);}});
+  camTimer=setInterval(()=>CAMS.forEach((c,k)=>sampleCam(k)),60e3);setTimeout(()=>CAMS.forEach((c,k)=>sampleCam(k)),8000);
+}
+function placePin(k){const p=camPt[CAMS[k].id]||[.5,.7],v=$('v'+k),pin=$('pin'+k);if(!v||!pin)return;pin.style.left=(p[0]*100)+'%';pin.style.top=(p[1]*v.clientHeight)+'px';}
+window.addEventListener('resize',()=>CAMS.forEach((c,k)=>placePin(k)));
+function play(k){
+  const v=$('v'+k),c=CAMS[k];$('e'+k).innerHTML='';if(players[k]){players[k].destroy();players[k]=null;}
+  const fail=()=>{$('e'+k).innerHTML=`<div class="camerr small">Não consegui abrir a transmissão aqui (a câmera pode estar fora do ar). Tente “Recarregar” ou abra no BNU.tv.</div>`;};
+  if(window.Hls&&Hls.isSupported()){const h=new Hls({liveSyncDurationCount:3});players[k]=h;h.loadSource(c.u);h.attachMedia(v);
+    h.on(Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>{}));
+    h.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal){if(d.type===Hls.ErrorTypes.MEDIA_ERROR)h.recoverMediaError();else fail();}});}
+  else if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=c.u;v.onerror=fail;v.play().catch(()=>{});}
+  else fail();
+}
+const cvs=document.createElement('canvas');cvs.width=160;cvs.height=90;
+function sampleCam(k){
+  const v=$('v'+k),c=CAMS[k],out=$('cc'+k);if(!v||v.readyState<2||v.paused)return;
+  try{const g=cvs.getContext('2d',{willReadFrequently:true});g.drawImage(v,0,0,160,90);const p=camPt[c.id]||[.5,.7],cx=Math.round(p[0]*160),cy=Math.round(p[1]*90);
+    const im=g.getImageData(Math.max(0,cx-6),Math.max(0,cy-4),12,8).data;let R=0,G=0,B=0,n=0;for(let i=0;i<im.length;i+=4){R+=im[i];G+=im[i+1];B+=im[i+2];n++;}R/=n;G/=n;B/=n;
+    const mx=Math.max(R,G,B),mn=Math.min(R,G,B),val=mx/255,sat=mx?(mx-mn)/mx:0;let h=0;if(mx!==mn){if(mx===R)h=60*(((G-B)/(mx-mn))%6);else if(mx===G)h=60*((B-R)/(mx-mn)+2);else h=60*((R-G)/(mx-mn)+4);}if(h<0)h+=360;
+    const hex='#'+[R,G,B].map(x=>Math.round(x).toString(16).padStart(2,'0')).join('');let v2=null,lab;
+    if(val<.15)lab='Escuro demais para ler (noite)';else if(sat<.1)lab='Cinza/reflexo: leitura incerta';else if(h<50)v2=80,lab='Barrenta (muito turva)';else if(h<95)v2=55,lab='Verde-oliva (turva)';else if(h<155)v2=32,lab='Verde (levemente turva)';else v2=12,lab='Verde-azulada (limpa)';
+    camRead[c.id]={t:Date.now(),v:v2,hex,l:lab};ls.set('pescaCamRead',camRead);
+    out.innerHTML=`<span class="sw" style="background:${hex}"></span><span><b>${esc(lab)}</b> <span class="mute small">· lido às ${hm(new Date())}</span></span>`;
+    if(lastOk){renderSpots();updateMarkers();if(!$('tab-condicoes').hidden)render();}
+  }catch(e){out.innerHTML='<span class="mute small">Não foi possível ler a cor desta câmera.</span>';}
+}
+
+/* ---------- abas ---------- */
+function showTab(){
+  const t=(location.hash||'#condicoes').slice(1),ok=['condicoes','semana','mapa','cameras'].includes(t)?t:'condicoes';
+  document.querySelectorAll('.tab').forEach(el=>el.hidden=el.id!=='tab-'+ok);
+  document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.tab===ok?'page':'false'));
+  if(ok==='mapa'){initMap();setTimeout(()=>map&&map.invalidateSize(),50);}
+  if(ok==='cameras'){startCams();players.forEach(p=>p&&p.media&&p.media.play().catch(()=>{}));setTimeout(()=>CAMS.forEach((c,k)=>placePin(k)),300);}
+  else players.forEach(p=>p&&p.media&&p.media.pause());
+  if(ok==='condicoes'){drawTide();drawSST();}
+  if(ok==='semana')renderWeek();
+}
+window.addEventListener('hashchange',showTab);
+
+/* ---------- ciclo ---------- */
+function renderAll(){render();updateMarkers();}
+async function refresh(){
+  $('dot').className='dot busy';$('stat').textContent='Atualizando…';
+  const [res]=await Promise.all([Promise.allSettled(spots.map(sp=>loadSpot(sp))),loadObs()]);
+  let okAny=false,offline=false;
+  res.forEach((r,k)=>{const sp=spots[k];if(r.status==='fulfilled'){data[sp.id]=r.value;okAny=true;}
+    else{const c=ls.get('pescaCache_'+sp.id,null);if(c&&c.raw){try{data[sp.id]=build(sp,c);offline=true;}catch(e){data[sp.id]={err:String(r.reason)};}}else if(!data[sp.id])data[sp.id]={err:String(r.reason)};}});
+  if(okAny)lastOk=new Date();
+  const cache=data[sel]&&data[sel].ts?new Date(data[sel].ts):null;
+  $('dot').className='dot '+(okAny?'ok':offline?'busy':'err');
+  $('stat').textContent=okAny?`Atualizado às ${hm(lastOk)} · próxima às ${hm(new Date(lastOk.getTime()+30*6e4))}`:offline&&cache?`Sem internet · mostrando dados de ${df.format(cache)} ${hm(cache)}`:'Falha ao atualizar — tentando de novo em 30 min';
+  renderAll();
+}
+function renderCfg(){$('cfg').innerHTML=spots.map((s,k)=>`<div class="cfgrow"><b>${esc(s.name)}</b>
+  <div><label for="la${k}">Pesca · lat</label><input id="la${k}" inputmode="decimal" value="${esc(s.lat)}"></div><div><label for="lo${k}">Pesca · lon</label><input id="lo${k}" inputmode="decimal" value="${esc(s.lon)}"></div>
+  <div><label for="mla${k}">Mar · lat</label><input id="mla${k}" inputmode="decimal" value="${esc(s.mlat)}"></div><div><label for="mlo${k}">Mar · lon</label><input id="mlo${k}" inputmode="decimal" value="${esc(s.mlon)}"></div>
+  <div><label for="fc${k}">Pescador olha p/ (°)</label><input id="fc${k}" inputmode="numeric" value="${esc(s.face)}"></div></div>`).join('');}
+const num=id=>parseFloat(String($(id).value).replace(',','.'));
+
+$('spots').addEventListener('click',e=>{const b=e.target.closest('.spot');if(!b)return;sel=b.dataset.id;ls.set('pescaSel',sel);render();});
+$('btnRefresh').addEventListener('click',refresh);
+$('prof').value=prof;$('unit').value=unit;
+$('prof').addEventListener('change',()=>{prof=$('prof').value;ls.set('pescaProf',prof);spots.forEach(sp=>{if(data[sp.id]&&!data[sp.id].err)rescore(data[sp.id],sp);});renderAll();});
+$('unit').addEventListener('change',()=>{unit=$('unit').value;ls.set('pescaUnit',unit);renderAll();});
+$('btnSave').addEventListener('click',()=>{spots.forEach((s,k)=>{const v={lat:num('la'+k),lon:num('lo'+k),mlat:num('mla'+k),mlon:num('mlo'+k),face:num('fc'+k)};for(const x in v)if(!isNaN(v[x]))s[x]=v[x];});ls.set('pescaSpots3',spots);refresh();});
+$('btnReset').addEventListener('click',()=>{spots=DEFAULT.map(s=>({...s}));ls.set('pescaSpots3',spots);renderCfg();refresh();});
+$('btnNotif').addEventListener('click',async()=>{if(!('Notification' in window)){$('notifNote').textContent='Este navegador não oferece notificações. Os avisos continuam no topo da página.';return;}
+  try{const p=await Notification.requestPermission();ls.set('pescaNotif',p==='granted');$('notifNote').textContent=p==='granted'?'Avisos ativados: você recebe notificação de mar perigoso, frente fria e janela ótima enquanto a página estiver aberta.':'O navegador não liberou as notificações. Os avisos continuam no topo da página.';}catch(e){$('notifNote').textContent='Não foi possível ativar aqui. Hospedando a página num endereço https, funciona.';}});
+const roT=new ResizeObserver(()=>drawTide());roT.observe($('tideSvg'));
+const roS=new ResizeObserver(()=>drawSST());roS.observe($('sstSvg'));
+setInterval(refresh,30*6e4);
+setInterval(()=>{if(lastOk)renderAll();},5*6e4);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&lastOk&&Date.now()-lastOk>30*6e4)refresh();});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+renderCfg();renderSpots();renderSrc();showTab();refresh();
+}
+</script>
+</body>
+</html>

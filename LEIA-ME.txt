@@ -1,0 +1,25 @@
+PescaDicas — site estático
+
+PUBLICAR (grátis)
+- GitHub Pages, Netlify ou Cloudflare Pages: envie todos os arquivos desta pasta.
+- Aponte seu domínio. Se ele não for https://pescadicas.com.br, troque o endereço em build/build.py (SITE) e rode: python3 build/build.py
+  (ou use localizar e substituir em todos os arquivos).
+
+GOOGLE ADSENSE
+1. Crie a conta em https://adsense.google.com e adicione o seu domínio.
+2. Em assets/site.js, preencha ADSENSE_CLIENT com o seu ID (ca-pub-...).
+3. Crie blocos de anúncio "display" responsivos e cole cada ID em AD_SLOTS (home-1, home-2, artigo-topo, artigo-meio, artigo-fim, lateral, lista, painel).
+4. Em ads.txt, troque o ID e remova o # da linha do google.com.
+5. Para a verificação do site, o AdSense pode pedir um código no <head>. Cole-o nos templates em build/build.py (função head) e rode o build.
+Os anúncios só carregam depois que o visitante escolhe a opção de cookies (LGPD).
+Enquanto ADSENSE_CLIENT estiver vazio, aparecem caixas tracejadas "Espaço para anúncio" mostrando as posições.
+Para esconder as caixas sem ativar anúncios: SHOW_AD_PLACEHOLDERS:false.
+
+BANNERS (área abaixo do menu)
+- Edite PD_BANNERS em assets/site.js. Cada banner é um bloco de HTML. Com mais de um, eles alternam sozinhos.
+
+BLOG
+- Os artigos ficam em build/content.py. Para publicar um novo, copie um bloco, escreva o texto e rode: python3 build/build.py
+
+CONTATO
+- Troque o e-mail em build/build.py (CONTACT_EMAIL) e rode o build.
