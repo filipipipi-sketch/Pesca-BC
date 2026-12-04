@@ -295,3 +295,12 @@ create policy fotos_apagar on storage.objects for delete to authenticated
 --   update public.perfis set papel = 'dono'
 --    where id = (select id from auth.users where email = 'seu-email@exemplo.com');
 -- =====================================================================
+
+-- ---------- Permissões de acesso às tabelas ----------
+-- Projetos novos do Supabase não liberam as tabelas sozinhos.
+-- Isto abre a porta; quem pode ver ou mudar cada linha continua
+-- decidido pelas regras (policies) acima.
+grant usage on schema public to anon, authenticated;
+grant select on all tables in schema public to anon;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant execute on all functions in schema public to anon, authenticated;
