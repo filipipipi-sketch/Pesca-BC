@@ -23,6 +23,8 @@ Site de condições e dicas de pesca para a Barra Sul e a Barra Norte de Balneá
 
 ## Editar
 
+- **Pontos de pesca:** edite `data/pontos.json` e rode `python3 build/build.py`. Cada ponto tem `situacao`: `publicado` (aparece como oficial e entra no Google) ou `a-confirmar` (aparece tracejado e não é indexado). As espécies usam os `id` de `data/especies.json` (ex.: `"especies": ["robalo", "bagre", "espada"]`).
+- **Espécies:** `data/especies.json` (nome, nome científico, cor no mapa, resumo e artigo ligado).
 - **Artigos e FAQ:** edite `build/content.py` e rode `python3 build/build.py`.
 - **Banners:** `PD_BANNERS` em `assets/site.js`.
 - **AdSense:** `ADSENSE_CLIENT` e `AD_SLOTS` em `assets/site.js`, e o arquivo `ads.txt`.

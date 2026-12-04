@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa da comunidade — pontos de pesca de Penha a Bombinhas | PescaDicas</title>
+<meta name="description" content="Mapa dos pontos de pesca de Penha a Bombinhas: molhes, costões e píeres, com as espécies que saem em cada um e as condições ao vivo.">
+<link rel="canonical" href="https://pescadicas.com.br/mapa.html">
+
+<meta property="og:type" content="website"><meta property="og:title" content="Mapa da comunidade — pontos de pesca de Penha a Bombinhas | PescaDicas"><meta property="og:description" content="Mapa dos pontos de pesca de Penha a Bombinhas: molhes, costões e píeres, com as espécies que saem em cada um e as condições ao vivo."><meta property="og:url" content="https://pescadicas.com.br/mapa.html"><meta property="og:image" content="https://pescadicas.com.br/assets/og.png"><meta property="og:locale" content="pt_BR"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1f6f8b">
+<link rel="icon" href="assets/favicon.ico" sizes="any"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Inter:wght@400;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script>window.PD_BASE="";</script>
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header class="site-header"><div class="wrap hdr">
+<a class="brand" href="index.html" aria-label="PescaDicas, página inicial"><img src="assets/logo-horizontal.svg" alt="PescaDicas" height="38"></a>
+<button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+<nav class="nav" id="nav" aria-label="Principal"><a href="index.html">Início</a><a href="mapa.html" aria-current=page>Mapa</a><a href="condicoes.html">Condições</a><a href="condicoes.html#cameras">Câmeras</a><a href="blog/index.html">Artigos</a><a href="faq.html">Dúvidas</a><a href="contato.html">Contato</a><a class="pd-btn pri" href="condicoes.html">Ver condições agora</a></nav>
+</div></header>
+<div class="wrap bannerzone" id="bannerzone" aria-label="Patrocinadores"></div>
+<main id="conteudo"><div class="wrap">
+<div class="page-head mc-head"><span class="eyebrow">Comunidade</span><h1>Mapa da pesca de Penha a Bombinhas</h1>
+<p class="pd-lead">2 pontos oficiais e outros a confirmar. Toque num ponto para ver as espécies que saem ali, as condições agora e como chegar.</p></div>
+<div class="mc-grid">
+<aside class="mc-side" aria-label="Filtros e lista de pontos">
+<label class="mc-lbl" for="mcQ">Buscar ponto</label><input id="mcQ" class="mc-in" type="search" placeholder="Nome ou cidade" autocomplete="off">
+<div class="mc-lbl">Espécie</div><div class="mc-esp" id="mcEsp" role="group" aria-label="Filtrar por espécie"></div>
+<div class="mc-row"><select id="mcTipo" class="mc-in" aria-label="Tipo de ponto"></select><select id="mcCidade" class="mc-in" aria-label="Cidade"></select></div>
+<label class="mc-chk"><input type="checkbox" id="mcRasc"> Mostrar pontos a confirmar</label>
+<div class="mc-count" id="mcCount" aria-live="polite"></div>
+<ul class="mc-list" id="mcList"></ul>
+<div class="mc-suggest"><b>Conhece um ponto que não está aqui?</b><span>Em breve, pescadores com login vão poder sugerir pontos e marcar os peixes que já pegaram.</span><a class="pd-btn" href="contato.html">Sugerir por mensagem</a></div>
+</aside>
+<div class="mc-mapwrap"><div id="mapa" class="mc-map" role="region" aria-label="Mapa dos pontos de pesca"></div><div class="mc-legend" id="mcLegend"></div></div>
+</div>
+<div class="adslot " data-slot="lista"></div>
+</div></main>
+<footer class="site-footer"><div class="wrap">
+<div class="ft">
+<div><a class="brand" href="index.html"><img src="assets/logo-horizontal-negativo.svg" alt="PescaDicas" height="38"></a>
+<p style="margin:12px 0 0;max-width:36ch">Maré, vento, ondas, câmeras e dicas para pescar nas barras de Balneário Camboriú.</p></div>
+<div><h4>Ferramentas</h4><ul><li><a href="condicoes.html">Condições agora</a></li><li><a href="condicoes.html#semana">Próximos 7 dias</a></li><li><a href="mapa.html">Mapa da comunidade</a></li><li><a href="condicoes.html#cameras">Câmeras ao vivo</a></li></ul></div>
+<div><h4>PescaDicas</h4><ul><li><a href="blog/index.html">Artigos</a></li><li><a href="faq.html">Dúvidas</a></li><li><a href="sobre.html">Sobre</a></li><li><a href="contato.html">Contato</a></li><li><a href="contato.html#anuncie">Anuncie</a></li><li><a href="mapa-do-site.html">Mapa do site</a></li></ul></div>
+<div><h4>Legal</h4><ul><li><a href="privacidade.html">Privacidade</a></li><li><a href="termos.html">Termos de uso</a></li><li><a href="cookies.html">Cookies</a></li><li><a href="#" data-open-cookies>Preferências de cookies</a></li></ul></div>
+</div>
+<div class="ft-bottom"><span>© <span data-year>2026</span> PescaDicas</span><span>Dados: Marinha do Brasil · Open-Meteo · Iowa Environmental Mesonet · NASA GIBS · câmeras BNU.tv</span></div>
+</div></footer>
+<div class="cookie" id="cookie" role="dialog" aria-label="Cookies"><p>Usamos cookies para medir o uso do site e exibir anúncios, inclusive do Google. Você escolhe se os anúncios podem ser personalizados. <a href="cookies.html">Saiba mais</a>.</p><div class="row"><button class="ok" type="button" data-c="all">Aceitar todos</button><button type="button" data-c="essential">Só essenciais</button></div></div>
+<script src="assets/site.js"></script>
+<script>window.PD_PONTOS=[{"id": "barra-sul", "nome": "Barra Sul", "cidade": "Balneário Camboriú", "tipo": "molhe", "lat": -27.001109, "lon": -48.605005, "situacao": "publicado", "especies": ["robalo", "bagre", "espada"], "descricao": "Saída do Rio Camboriú no extremo sul da praia central. A água do rio encontra o mar e forma correnteza na vazante.", "acesso": "Pelo extremo sul da Avenida Atlântica. Respeite a sinalização e as áreas restritas do local.", "dicas": ["Vazante da metade para o fim costuma ser a melhor hora para robalo.", "Peixe-espada aparece mais à noite.", "Bagre sai com isca natural no fundo."], "camera": "condicoes.html#cameras", "foto": ""}, {"id": "barra-norte", "nome": "Barra Norte", "cidade": "Balneário Camboriú", "tipo": "costao", "lat": -26.973385, "lon": -48.630718, "situacao": "publicado", "especies": [], "descricao": "Extremo norte da praia central de Balneário Camboriú.", "acesso": "Pelo extremo norte da Avenida Atlântica.", "dicas": [], "camera": "condicoes.html#cameras", "foto": ""}, {"id": "molhe-navegantes", "nome": "Molhe da barra do Itajaí-Açu (Navegantes)", "cidade": "Navegantes", "tipo": "molhe", "lat": -26.903, "lon": -48.635, "situacao": "a-confirmar", "especies": [], "descricao": "Ponto a confirmar pelo PescaDicas. Posição aproximada.", "acesso": "", "dicas": [], "camera": "", "foto": ""}, {"id": "molhe-itajai", "nome": "Molhe da barra do Itajaí-Açu (Itajaí)", "cidade": "Itajaí", "tipo": "molhe", "lat": -26.911, "lon": -48.637, "situacao": "a-confirmar", "especies": [], "descricao": "Ponto a confirmar pelo PescaDicas. Posição aproximada.", "acesso": "", "dicas": [], "camera": "", "foto": ""}, {"id": "cabecudas", "nome": "Costão de Cabeçudas", "cidade": "Itajaí", "tipo": "costao", "lat": -26.927, "lon": -48.63, "situacao": "a-confirmar", "especies": [], "descricao": "Ponto a confirmar pelo PescaDicas. Posição aproximada.", "acesso": "", "dicas": [], "camera": "", "foto": ""}, {"id": "praia-brava-itajai", "nome": "Costão da Praia Brava", "cidade": "Itajaí", "tipo": "costao", "lat": -26.95, "lon": -48.627, "situacao": "a-confirmar", "especies": [], "descricao": "Ponto a confirmar pelo PescaDicas. Posição aproximada.", "acesso": "", "dicas": [], "camera": "", "foto": ""}, {"id": "costoes-penha", "nome": "Costões de Penha", "cidade": "Penha", "tipo": "costao", "lat": -26.775, "lon": -48.62, "situacao": "a-confirmar", "especies": [], "descricao": "Ponto a confirmar pelo PescaDicas. Posição aproximada.", "acesso": "", "dicas": [], "camera": "", "foto": ""}, {"id": "costoes-itapema", "nome": "Costões de Itapema", "cidade": "Itapema", "tipo": "costao", "lat": -27.09, "lon": -48.6, "situacao": "a-confirmar", "especies": [], "descricao": "Ponto a confirmar pelo PescaDicas. Posição aproximada.", "acesso": "", "dicas": [], "camera": "", "foto": ""}, {"id": "pier-porto-belo", "nome": "Píer turístico de Porto Belo", "cidade": "Porto Belo", "tipo": "pier", "lat": -27.157, "lon": -48.553, "situacao": "a-confirmar", "especies": [], "descricao": "Ponto a confirmar pelo PescaDicas. Posição aproximada. Confira as regras de uso do píer.", "acesso": "", "dicas": [], "camera": "", "foto": ""}, {"id": "costoes-bombinhas", "nome": "Costões de Bombinhas", "cidade": "Bombinhas", "tipo": "costao", "lat": -27.14, "lon": -48.48, "situacao": "a-confirmar", "especies": [], "descricao": "Ponto a confirmar pelo PescaDicas. Posição aproximada. A região tem áreas com pesca proibida: confira o mapa do ICMBio antes de pescar.", "acesso": "", "dicas": [], "camera": "", "foto": ""}];window.PD_ESPECIES=[{"id": "robalo", "nome": "Robalo", "cientifico": "Centropomus spp.", "cor": "#1f6f8b", "resumo": "Peixe de barra e estuário. Na região aparecem o robalo-flecha, maior, e o robalo-peva. Caça perto de pedras e na correnteza da vazante.", "artigo": "blog/robalo-na-barra-sul-mare-horario-e-iscas.html"}, {"id": "espada", "nome": "Peixe-espada", "cientifico": "Trichiurus lepturus", "cor": "#5a6f78", "resumo": "Corpo longo e prateado em forma de fita, boca com dentes grandes. Comum à noite em molhes e píeres. Use líder de aço ou fluorcarbono grosso.", "artigo": ""}, {"id": "bagre", "nome": "Bagre", "cientifico": "Genidens spp.", "cor": "#8a6f3a", "resumo": "Peixe de fundo, frequente em barras e na saída de rios. Cuidado com os ferrões das nadadeiras ao manusear.", "artigo": ""}, {"id": "anchova", "nome": "Anchova", "cientifico": "Pomatomus saltatrix", "cor": "#2a9d8f", "resumo": "Predador de água mais fria que costuma aparecer com as frentes frias nos meses frios. Dentes afiados: use líder reforçado.", "artigo": "blog/frente-fria-e-anchova-no-molhe.html"}, {"id": "tainha", "nome": "Tainha", "cientifico": "Mugil liza", "cor": "#6c8ebf", "resumo": "Peixe de cardume muito tradicional em Santa Catarina, com safra no outono e inverno.", "artigo": ""}, {"id": "corvina", "nome": "Corvina", "cientifico": "Micropogonias furnieri", "cor": "#b7791f", "resumo": "Peixe de fundo de praia e barra, pescado com isca natural como camarão e minhoca-de-praia.", "artigo": ""}];</script><script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="assets/mapa.js"></script>
+</body>
+</html>
