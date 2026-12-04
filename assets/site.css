@@ -249,3 +249,19 @@ a{color:var(--sea)}
 .pt-map{height:260px;border-radius:12px;overflow:hidden;background:#0c1d26}
 .pt-coord{display:flex;justify-content:space-between;gap:8px;margin:10px 0;font-size:14px}.pt-coord span{color:var(--mute)}
 .pt-act{display:grid;gap:8px}.pt-act .pd-btn{width:100%}
+/* Capturas da comunidade */
+.cap-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.cap-top p{margin:0}
+.cap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-bottom:14px}
+.cap{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.cap img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--seaf)}
+.cap-b{padding:12px;display:grid;gap:6px}.cap-b p{margin:0;font-size:14px;color:var(--mute)}
+.cap-h{display:flex;justify-content:space-between;align-items:center;gap:8px}.cap-h b{font:600 20px/1.1 "Barlow Condensed",sans-serif}
+.cap-selo{background:#1f8b5a;color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.cap-a{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cap-a .pd-btn{min-height:38px;font-size:14px;padding:0 14px}.cap-conf.on{background:var(--seaf)}
+.cap-pend{font-size:13px;font-weight:600;color:var(--buoy)}
+.cap-form{max-height:92vh;overflow:auto}.cap-form select,.cap-form input[type=datetime-local]{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;background:var(--bg);color:var(--ink);margin-bottom:12px}
+.cap-form input[type=file]{min-height:auto;padding:10px}.cf-prev img{width:100%;max-height:200px;object-fit:cover;border-radius:12px;margin:-4px 0 12px}
+.cf-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:480px){.cf-2{grid-template-columns:1fr}}
+.cap-form .cf-chk{display:flex;gap:8px;align-items:center;font-weight:500;margin:0 0 10px}.cap-form .cf-chk input{width:auto;min-height:auto;margin:0}
+.cap-form fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 14px 4px;margin:0 0 14px}.cap-form legend{font-weight:600;font-size:14px;padding:0 4px}
+.mod-sug{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:6px;margin-bottom:10px}.mod-sug p{margin:0}
