@@ -4,6 +4,8 @@
   const C = window.PD_SUPABASE, ESP = window.PD_TODAS_ESPECIES || [], PT = window.PD_PONTOS || [];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const nome = (l, id) => (l.find(x => x.id === id) || { nome: id }).nome;
+  const nomeC = c => c.especie_nome || nome(ESP, c.especie_id);
+  const iscaTxt = c => { const t = c.tipo_isca === 'artificial' ? 'Isca artificial' : c.tipo_isca === 'natural' ? 'Isca natural' : 'Isca'; return c.isca ? t + ': ' + esc(c.isca) : (c.tipo_isca ? t : ''); };
   const foto = p => C.url + '/storage/v1/object/public/fotos/' + p;
   const quando = d => new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
   const PRIV = { publica: 'posição exata pública', so_local: 'só o ponto', privada: 'só o autor vê' };
@@ -16,11 +18,11 @@
   });
 
   function capCard(c) {
-    const det = [c.isca && 'Isca: ' + esc(c.isca), c.montagem && 'Montagem: ' + esc(c.montagem), c.solto && 'Solto de volta'].filter(Boolean).join(' · ');
+    const det = [iscaTxt(c), c.montagem && 'Montagem: ' + esc(c.montagem), c.solto && 'Solto de volta'].filter(Boolean).join(' · ');
     return `<article class="mod-cap" data-id="${c.id}">
 <a href="${foto(c.foto_path)}" target="_blank" rel="noopener" class="mod-foto"><img src="${foto(c.foto_path)}" alt="Foto enviada" loading="lazy"></a>
 <div class="mod-info">
-<div class="cap-h"><b>${esc(nome(ESP, c.especie_id))}</b>${c.editado_em ? '<span class="mod-tag">editada pelo autor</span>' : ''}</div>
+<div class="cap-h"><b>${esc(nomeC(c))}</b>${c.editado_em ? '<span class="mod-tag">editada pelo autor</span>' : ''}</div>
 <dl class="mod-dl"><div><dt>Ponto</dt><dd><a href="pontos/${encodeURIComponent(c.ponto_id)}.html" target="_blank">${esc(nome(PT, c.ponto_id))}</a></dd></div>
 <div><dt>Quem</dt><dd>${esc(c.perfis ? c.perfis.apelido : '')}</dd></div>
 <div><dt>Quando</dt><dd>${quando(c.capturado_em)}</dd></div>
@@ -54,9 +56,8 @@ ${s.foto_path ? `<a href="${foto(s.foto_path)}" target="_blank" rel="noopener"><
 ${s.comentario ? `<p>${esc(s.comentario)}</p>` : ''}<div class="mod-chk"><b>Confira:</b> o marcador está no lugar certo (abra no mapa) · o nome e os peixes fazem sentido · o acesso é permitido.</div><div class="cap-a"><button class="pd-btn pri" data-g="${s.id}" data-s="aprovada">Aprovar</button><button class="pd-btn" data-g="${s.id}" data-s="recusada">Recusar</button></div></div>`).join('') : '<p class="meta">Nenhuma sugestão nova.</p>';
       h += `<section class="mod-feitas" id="modFeitas"><div class="pn-head" style="margin-top:36px"><h2 class="pd-h2">Capturas já moderadas</h2>
 <div class="mod-seg" role="group" aria-label="Mostrar"><button type="button" data-ver="publicadas" aria-pressed="true">Publicadas</button><button type="button" data-ver="recusadas" aria-pressed="false">Recusadas</button></div></div>
-<div class="mod-filtros"><input type="search" class="mc-in" id="mfBusca" placeholder="Buscar por apelido, isca ou descrição" aria-label="Buscar">
-<select class="mc-in" id="mfPonto" aria-label="Ponto"><option value="">Todos os pontos</option>${PT.map(p => `<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('')}</select>
-<select class="mc-in" id="mfEsp" aria-label="Espécie"><option value="">Todas as espécies</option>${ESP.map(e => `<option value="${esc(e.id)}">${esc(e.nome)}</option>`).join('')}</select></div>
+<div class="mod-filtros"><input type="search" class="mc-in" id="mfBusca" placeholder="Buscar por peixe, apelido, isca ou descrição" aria-label="Buscar">
+<select class="mc-in" id="mfPonto" aria-label="Ponto"><option value="">Todos os pontos</option>${PT.map(p => `<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('')}</select></div>
 <div id="mfLista"><p class="meta">Carregando…</p></div></section>`;
       box.innerHTML = h;
       carregarFeitas();
@@ -75,19 +76,19 @@ ${s.comentario ? `<p>${esc(s.comentario)}</p>` : ''}<div class="mod-chk"><b>Conf
   }
   function filtrar() {
     const el = document.getElementById('mfLista'); if (!el) return;
-    const q = (document.getElementById('mfBusca').value || '').toLowerCase(), pt = document.getElementById('mfPonto').value, es = document.getElementById('mfEsp').value;
-    const l = feitas.filter(c => (!pt || c.ponto_id === pt) && (!es || c.especie_id === es) &&
-      (!q || [c.perfis && c.perfis.apelido, c.isca, c.montagem, c.observacao].join(' ').toLowerCase().includes(q)));
+    const q = (document.getElementById('mfBusca').value || '').toLowerCase(), pt = document.getElementById('mfPonto').value;
+    const l = feitas.filter(c => (!pt || c.ponto_id === pt) && 
+      (!q || [nomeC(c), c.perfis && c.perfis.apelido, c.isca, c.montagem, c.observacao, c.tipo_isca].join(' ').toLowerCase().includes(q)));
     el.innerHTML = l.length ? `<p class="meta">${l.length} captura${l.length > 1 ? 's' : ''}</p><div class="cap-grid">${l.map(c => `<article class="cap" data-feita="${c.id}">
 <a href="${foto(c.foto_path)}" target="_blank" rel="noopener"><img src="${foto(c.foto_path)}" alt="" loading="lazy"></a>
-<div class="cap-b"><div class="cap-h"><b>${esc(nome(ESP, c.especie_id))}</b>${c.status === 'confirmada' ? '<span class="cap-selo">✓ Confirmada</span>' : ''}${c.privacidade === 'privada' ? '<span class="mod-tag">privada</span>' : ''}</div>
+<div class="cap-b"><div class="cap-h"><b>${esc(nomeC(c))}</b>${c.status === 'confirmada' ? '<span class="cap-selo">✓ Confirmada</span>' : ''}${c.privacidade === 'privada' ? '<span class="mod-tag">privada</span>' : ''}</div>
 <span class="meta">${esc(c.perfis ? c.perfis.apelido : '')} · <a href="pontos/${encodeURIComponent(c.ponto_id)}.html" target="_blank">${esc(nome(PT, c.ponto_id))}</a> · ${quando(c.capturado_em)}</span>
-${c.observacao ? `<p class="cap-obs">${esc(c.observacao)}</p>` : ''}${c.status === 'recusada' && c.motivo_recusa ? `<p class="cap-motivo"><b>Motivo:</b> ${esc(c.motivo_recusa)}</p>` : ''}
+${c.observacao ? `<p class="cap-obs">${esc(c.observacao)}</p>` : ''}${iscaTxt(c) ? `<p class="meta">${iscaTxt(c)}</p>` : ''}${c.status === 'recusada' && c.motivo_recusa ? `<p class="cap-motivo"><b>Motivo:</b> ${esc(c.motivo_recusa)}</p>` : ''}
 <div class="cap-a"><button class="pd-btn" data-f="editar">Editar</button>${c.status === 'recusada' ? '<button class="pd-btn" data-f="publicar">Publicar</button>' : '<button class="pd-btn" data-f="ocultar">Tirar do ar</button>'}<button class="pd-btn mod-del" data-f="apagar">Apagar</button></div></div></article>`).join('')}</div>`
-      : `<p class="meta">Nenhuma captura ${ver === 'publicadas' ? 'publicada' : 'recusada'}${q || pt || es ? ' com esses filtros' : ''}.</p>`;
+      : `<p class="meta">Nenhuma captura ${ver === 'publicadas' ? 'publicada' : 'recusada'}${q || pt ? ' com esses filtros' : ''}.</p>`;
   }
   box.addEventListener('input', e => { if (e.target.id === 'mfBusca') filtrar(); });
-  box.addEventListener('change', e => { if (e.target.id === 'mfPonto' || e.target.id === 'mfEsp') filtrar(); });
+  box.addEventListener('change', e => { if (e.target.id === 'mfPonto') filtrar(); });
   box.addEventListener('click', async e => {
     const sg = e.target.closest('[data-ver]');
     if (sg) { ver = sg.dataset.ver; box.querySelectorAll('[data-ver]').forEach(b => b.setAttribute('aria-pressed', b === sg)); carregarFeitas(); return; }

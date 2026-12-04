@@ -42,7 +42,7 @@ ${p.foto_path ? `<img src="${foto(p.foto_path)}" alt="" style="width:100%;border
 <label>Onde fica <small class="meta">(arraste o marcador até o lugar)</small></label>
 <div class="sg-map" id="sgMap"></div>
 <div class="cf-ponto"><input id="sgCoord" readonly aria-label="Coordenadas"><button type="button" class="pd-btn" id="sgGps">📍 Estou aqui</button></div>
-<fieldset><legend>Peixes que saem aqui</legend><div class="sg-esp">${ESP.map(e => `<label class="cf-chk"><input type="checkbox" value="${esc(e.id)}"> ${esc(e.nome)}</label>`).join('')}</div></fieldset>
+<label for="sgEsp">Peixes que saem aqui</label><input id="sgEsp" maxlength="300" autocomplete="off" placeholder="Separe por vírgula: robalo, pampo, sargo…"><small class="meta sg-dica">Escreva do jeito que você chama o peixe.</small>
 <label for="sgObs">Dicas e acesso (opcional)</label><textarea id="sgObs" maxlength="1000" rows="3" placeholder="Como chegar, melhor maré, cuidados…"></textarea>
 <label for="sgFoto">Foto do lugar (opcional)</label><input id="sgFoto" type="file" accept="image/*">
 <button class="pd-btn pri" type="submit">Enviar sugestão</button><div class="au-msg" aria-live="polite"></div></form>
@@ -75,7 +75,9 @@ ${p.foto_path ? `<img src="${foto(p.foto_path)}" alt="" style="width:100%;border
         }
         await A.rest('sugestoes', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({
           usuario_id: A.user.id, tipo: 'ponto', nome: f.sgNome.value.trim(), cidade: f.sgCid.value.trim(), tipo_ponto: f.sgTipo.value,
-          lat: +pos.lat.toFixed(6), lon: +pos.lng.toFixed(6), especies: [...f.querySelectorAll('.sg-esp input:checked')].map(x => x.value),
+          lat: +pos.lat.toFixed(6), lon: +pos.lng.toFixed(6), especies: f.sgEsp.value.split(/[,;\n]+/).map(t => t.trim()).filter(Boolean).slice(0, 20).map(t => {
+            const k = window.PDEspecie ? PDEspecie.norm(t) : t.toLowerCase(), e = ESP.find(x => (window.PDEspecie ? PDEspecie.norm(x.nome) : x.nome.toLowerCase()) === k);
+            return e ? e.id : (t.charAt(0).toUpperCase() + t.slice(1)).slice(0, 40); }),
           comentario: f.sgObs.value.trim() || null, foto_path }) });
         f.innerHTML = '<p><b>Sugestão enviada!</b><br>Obrigado. Assim que a moderação conferir, o ponto aparece no mapa.</p><button type="button" class="pd-btn pri" id="sgOk">Fechar</button>';
         f.querySelector('#sgOk').onclick = close;
