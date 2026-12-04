@@ -28,10 +28,14 @@ function chips(ids) {
   if (!ids.length) return '<span class="mc-none">Espécies a definir</span>';
   return ids.map(id => { const e = esp(id); return e ? `<span class="mc-chip" style="--c:${e.cor}">${esc(e.nome)}</span>` : ''; }).join('');
 }
+function nota(id) {
+  const n = (window.PD_NOTAS || {})[id];
+  return n ? `<div class="mc-nota"><span class="stars" style="--v:${n.geral / 5 * 100}%" aria-hidden="true"></span> <b>${n.geral.toLocaleString('pt-BR', {minimumFractionDigits: 1})}</b> <span>(${n.avaliacoes})</span></div>` : '';
+}
 function popup(p) {
   const t = TIPOS[p.tipo] || TIPOS.costao;
   return `<div class="mc-pop"><b>${esc(p.nome)}</b><div class="mc-sub">${esc(p.cidade)} · ${t.n}${p.situacao !== 'publicado' ? ' · <span class="mc-badge">a confirmar</span>' : ''}</div>
-    <div class="mc-chips">${chips(p.especies)}</div>
+    ${nota(p.id)}<div class="mc-chips">${chips(p.especies)}</div>
     ${window.PD_REGISTRAR ? `<a class="mc-reg-go" href="${BASE}pontos/${encodeURIComponent(p.id)}.html#registrar">Registrar captura aqui</a>` : ''}
     <a class="mc-go" href="${BASE}pontos/${encodeURIComponent(p.id)}.html">Ver ficha do ponto →</a></div>`;
 }
@@ -100,3 +104,9 @@ function controls() {
 controls(); initMap(); render(true);
 const h = location.hash.slice(1); if (h && markers[h] && map) { const p = P.find(x => x.id === h); map.setView([p.lat, p.lon], 15); markers[h].openPopup(); }
 }
+
+/* notas dos pontos (estrelas) */
+if (window.PDAuth) PDAuth.rest('avaliacoes_media?select=ponto_id,geral,avaliacoes').then(r => {
+  window.PD_NOTAS = {}; (r || []).forEach(x => PD_NOTAS[x.ponto_id] = x);
+  P.forEach(p => markers[p.id] && markers[p.id].setPopupContent(popup(p)));
+}).catch(() => {});

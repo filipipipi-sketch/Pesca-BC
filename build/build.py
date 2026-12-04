@@ -468,6 +468,7 @@ def build_pontos():
 <div class="art-grid pt-grid">
 <div>
 <section class="pt-sec"><h2 class="pd-h2">Espécies que saem aqui</h2><div class="pt-esps">{cards}</div></section>
+<section class="pt-sec"><h2 class="pd-h2">Como é o ponto</h2><div id="avaliacao" class="av"><p class="meta">Carregando avaliações…</p></div></section>
 <section class="pt-sec"><div class="sechead" style="margin-bottom:12px"><h2 class="pd-h2" style="margin:0">Condições agora</h2><span class="meta" id="pcondTime"></span></div>
 <div class="pc" id="pcond"><p>Carregando…</p></div>
 <p class="meta">Maré calculada pela tábua do Porto de Itajaí. <a href="../condicoes.html">Painel completo com índice de pesca e 7 dias</a>{cam}</p></section>
@@ -487,7 +488,7 @@ def build_pontos():
 """
         extra_js = (f'<script>window.PD_PONTO={json.dumps({"id": p["id"], "nome": p["nome"], "lat": p["lat"], "lon": p["lon"]}, ensure_ascii=False)};window.PD_ESPECIES_PONTO={json.dumps([{"id": e["id"], "nome": e["nome"]} for e in es], ensure_ascii=False)};window.PD_TODAS_ESPECIES={json.dumps([{"id": e["id"], "nome": e["nome"]} for e in ESPECIES], ensure_ascii=False)};</script>'
                     f'<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>'
-                    f'<script src="{b}assets/mare.js"></script><script src="{b}assets/ponto.js"></script><script src="{b}assets/japeguei.js"></script><script src="{b}assets/capturas.js"></script>' + COPY_JS)
+                    f'<script src="{b}assets/mare.js"></script><script src="{b}assets/ponto.js"></script><script src="{b}assets/japeguei.js"></script><script src="{b}assets/capturas.js"></script><script src="{b}assets/avaliacoes.js"></script>' + COPY_JS)
         s += footer(b, extra_js)
         write(f'pontos/{p["id"]}.html', s)
 
