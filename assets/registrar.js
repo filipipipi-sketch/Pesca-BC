@@ -5,6 +5,7 @@
   const PTS = window.PD_PONTOS_MIN || [], ESP = window.PD_ESPECIES_MIN || [];
   if (!A) return;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const FOTO = p => window.PD_SUPABASE.url + '/storage/v1/object/public/fotos/' + p;
   const dist = (a, b, c, d) => { const R = Math.PI / 180, x = (d - b) * R * Math.cos((a + c) / 2 * R), y = (c - a) * R; return Math.sqrt(x * x + y * y) * 6371; };
 
   // Reduz a foto e apaga os dados escondidos (GPS, aparelho) redesenhando num canvas
@@ -29,26 +30,30 @@
     return ord.map(e => `<option value="${esc(e.id)}">${esc(e.nome)}</option>`).join('');
   }
 
-  function abrir(pontoId) {
+  function abrir(pontoId, cap) {
     if (!A.user) { A.open('Entre para registrar suas capturas.'); return; }
+    const ed = cap || null, mod = A.perfil && ['dono', 'moderador'].includes(A.perfil.papel);
+    if (ed) pontoId = ed.ponto_id;
+    const local = d => new Date(new Date(d).getTime() - new Date(d).getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
     const agora = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
     const bg = document.createElement('div'); bg.className = 'au-bg';
-    bg.innerHTML = `<div class="au-box cap-form" role="dialog" aria-modal="true" aria-labelledby="cfT"><h2 id="cfT">Registrar captura</h2>
-<p>A foto passa pela moderação antes de aparecer para todo mundo.</p>
+    bg.innerHTML = `<div class="au-box cap-form" role="dialog" aria-modal="true" aria-labelledby="cfT"><h2 id="cfT">${ed ? 'Editar captura' : 'Registrar captura'}</h2>
+<p>${ed && mod ? 'Você pode corrigir qualquer informação.' : ed && ed.status !== 'pendente' ? 'Ao salvar, a captura volta para a moderação antes de aparecer de novo.' : 'A foto passa pela moderação antes de aparecer para todo mundo.'}</p>
 <form><label for="cfPonto">Onde foi</label>
 <div class="cf-ponto"><select id="cfPonto" required>${opcoesPonto(pontoId)}</select><button type="button" class="pd-btn" id="cfPerto">📍 Estou aqui</button></div>
-<label for="cfFoto">Foto do peixe</label><input id="cfFoto" type="file" accept="image/*" required>
-<div class="cf-prev" id="cfPrev" hidden></div>
+<label for="cfFoto">${ed ? 'Trocar a foto (opcional)' : 'Foto do peixe'}</label><input id="cfFoto" type="file" accept="image/*"${ed ? '' : ' required'}>
+<div class="cf-prev" id="cfPrev"${ed ? '' : ' hidden'}>${ed ? `<img src="${FOTO(ed.foto_path)}" alt="Foto atual">` : ''}</div>
 <label for="cfEsp">Espécie</label><select id="cfEsp" required>${opcoesEspecie(pontoId)}</select>
-<label for="cfData">Quando</label><input id="cfData" type="datetime-local" required value="${agora}" max="${agora}">
-<div class="cf-2"><div><label for="cfIsca">Isca (opcional)</label><input id="cfIsca" maxlength="80" placeholder="camarão vivo, jig…"></div>
-<div><label for="cfMont">Montagem (opcional)</label><input id="cfMont" maxlength="80" placeholder="chicote, cabeça de jig…"></div></div>
-<label class="cf-chk"><input type="checkbox" id="cfSolto"> Soltei o peixe de volta</label>
+<label for="cfData">Quando</label><input id="cfData" type="datetime-local" required value="${ed ? local(ed.capturado_em) : agora}" max="${agora}">
+<div class="cf-2"><div><label for="cfIsca">Isca (opcional)</label><input id="cfIsca" maxlength="80" placeholder="camarão vivo, jig…" value="${esc(ed && ed.isca || '')}"></div>
+<div><label for="cfMont">Montagem (opcional)</label><input id="cfMont" maxlength="80" placeholder="chicote, cabeça de jig…" value="${esc(ed && ed.montagem || '')}"></div></div>
+<label for="cfObs">Descrição (opcional)</label><textarea id="cfObs" maxlength="500" rows="3" placeholder="Como foi: maré, horário, tamanho, a briga…">${esc(ed && ed.observacao || '')}</textarea>
+<label class="cf-chk"><input type="checkbox" id="cfSolto"${ed && ed.solto ? ' checked' : ''}> Soltei o peixe de volta</label>
 <fieldset><legend>Quem vê a posição exata?</legend>
 <label class="cf-chk"><input type="radio" name="priv" value="so_local" checked> Só o ponto (recomendado)</label>
 <label class="cf-chk"><input type="radio" name="priv" value="publica"> Mostrar minha posição exata</label>
 <label class="cf-chk"><input type="radio" name="priv" value="privada"> Só eu (fica guardada, não aparece)</label></fieldset>
-<button class="pd-btn pri" type="submit">Enviar captura</button><div class="au-msg" aria-live="polite"></div></form>
+<button class="pd-btn pri" type="submit">${ed ? 'Salvar alterações' : 'Enviar captura'}</button>${ed ? '<button type="button" class="pd-btn cf-apagar" id="cfApagar">Apagar captura</button>' : ''}<div class="au-msg" aria-live="polite"></div></form>
 <button type="button" class="au-x" aria-label="Fechar">×</button></div>`;
     document.body.appendChild(bg);
     const close = () => { bg.remove(); document.removeEventListener('keydown', k); };
@@ -57,6 +62,18 @@
     bg.querySelector('.au-x').onclick = close; bg.addEventListener('click', e => { if (e.target === bg) close(); });
     const f = bg.querySelector('form'), msg = bg.querySelector('.au-msg'), bt = f.querySelector('button[type=submit]');
     let pos = null;
+    if (ed) {
+      f.cfEsp.value = ed.especie_id;
+      const pr = f.querySelector(`[name=priv][value=${ed.privacidade}]`); if (pr) pr.checked = true;
+      bg.querySelector('#cfApagar').onclick = async () => {
+        if (!confirm('Apagar esta captura? A foto também será apagada e não dá para desfazer.')) return;
+        try {
+          await A.rest('capturas?id=eq.' + ed.id, { method: 'DELETE' });
+          try { const c = await A.client(); await c.storage.from('fotos').remove([ed.foto_path]); } catch (e) {}
+          location.reload();
+        } catch (err) { msg.className = 'au-msg err'; msg.textContent = 'Não deu certo: ' + err.message; }
+      };
+    }
     (pontoId ? f.cfFoto : f.cfPonto).focus();
 
     f.cfPonto.onchange = () => { f.cfEsp.innerHTML = opcoesEspecie(f.cfPonto.value); };
@@ -83,20 +100,29 @@
       const P = PTS.find(x => x.id === f.cfPonto.value);
       try {
         if (!P) throw new Error('escolha o ponto');
-        const blob = await prepararFoto(f.cfFoto.files[0]);
-        const path = A.user.id + '/' + Date.now() + '.jpg';
-        msg.textContent = 'Enviando…';
-        const c = await A.client();
-        const up = await c.storage.from('fotos').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
-        if (up.error) throw up.error;
+        let path = ed ? ed.foto_path : null;
+        if (f.cfFoto.files[0]) {
+          const blob = await prepararFoto(f.cfFoto.files[0]);
+          path = A.user.id + '/' + Date.now() + '.jpg';
+          msg.textContent = 'Enviando a foto…';
+          const c = await A.client();
+          const up = await c.storage.from('fotos').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+          if (up.error) throw up.error;
+        }
+        msg.textContent = 'Salvando…';
         const priv = f.querySelector('[name=priv]:checked').value, exata = priv === 'publica' && pos;
-        const row = { usuario_id: A.user.id, ponto_id: P.id, especie_id: f.cfEsp.value, foto_path: path,
+        const row = { ponto_id: P.id, observacao: f.cfObs.value.trim() || null, especie_id: f.cfEsp.value, foto_path: path,
           capturado_em: new Date(f.cfData.value).toISOString(), isca: f.cfIsca.value.trim() || null, montagem: f.cfMont.value.trim() || null,
           solto: f.cfSolto.checked, privacidade: priv, lat: exata ? pos.latitude : P.lat, lon: exata ? pos.longitude : P.lon };
-        const r = await A.rest('capturas', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(row) });
+        if (!ed) row.usuario_id = A.user.id;
+        if (ed && ed.privacidade === 'publica' && priv === 'publica' && !pos) { row.lat = ed.lat; row.lon = ed.lon; }
+        const r = ed
+          ? await A.rest('capturas?id=eq.' + ed.id, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(row) })
+          : await A.rest('capturas', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(row) });
+        if (ed && path !== ed.foto_path) { try { const c = await A.client(); await c.storage.from('fotos').remove([ed.foto_path]); } catch (e) {} }
         const st = r && r[0] && r[0].status, aqui = window.PD_PONTO && window.PD_PONTO.id === P.id;
-        f.innerHTML = `<p><b>Captura registrada!</b><br>${st === 'publicada' ? 'Ela já aparece na página do ponto.' : priv === 'privada' ? 'Ela fica guardada só para você.' : 'Assim que a moderação aprovar, ela aparece para todo mundo.'}</p>
-${aqui ? '<button type="button" class="pd-btn pri" id="cfOk">Fechar</button>' : `<a class="pd-btn pri" href="${B}pontos/${encodeURIComponent(P.id)}.html#capturas">Ver no ponto ${esc(P.nome)}</a>`}`;
+        f.innerHTML = `<p><b>${ed ? 'Alterações salvas!' : 'Captura registrada!'}</b><br>${st === 'pendente' && ed && !mod ? 'Ela voltou para a moderação e aparece de novo assim que for aprovada.' : ['publicada', 'confirmada'].includes(st) ? 'Ela já aparece na página do ponto.' : priv === 'privada' ? 'Ela fica guardada só para você.' : 'Assim que a moderação aprovar, ela aparece para todo mundo.'}</p>
+${aqui || ed ? '<button type="button" class="pd-btn pri" id="cfOk">Fechar</button>' : `<a class="pd-btn pri" href="${B}pontos/${encodeURIComponent(P.id)}.html#capturas">Ver no ponto ${esc(P.nome)}</a>`}`;
         const ok = f.querySelector('#cfOk'); if (ok) ok.onclick = () => location.reload();
       } catch (err) {
         bt.disabled = false; msg.className = 'au-msg err';
