@@ -117,7 +117,7 @@ header h1{font-size:clamp(32px,5vw,48px);margin:0;text-wrap:balance}
 .opts label{font-size:13px;color:var(--mute)}
 </style>
 <div class="band ctrl">
-  <nav class="tabs" aria-label="Seções"><a href="#condicoes" data-tab="condicoes">Condições</a><a href="#semana" data-tab="semana">7 dias</a><a href="#mapa" data-tab="mapa">Mapa</a><a href="#cameras" data-tab="cameras">Câmeras ao vivo</a></nav>
+  <nav class="tabs" aria-label="Seções"><a href="#condicoes" data-tab="condicoes">Agora</a><a href="#semana" data-tab="semana">Próximos 7 dias</a><a href="#cameras" data-tab="cameras">Câmeras ao vivo</a></nav>
   <div class="opts">
     <label for="prof">Pescaria</label>
     <select id="prof"><option value="geral">Geral</option><option value="ajing">Ajing noturno</option><option value="robalo">Robalo na barra</option><option value="anchova">Anchova no molhe</option></select>
@@ -755,6 +755,7 @@ function sampleCam(k){
 
 /* ---------- abas ---------- */
 function showTab(){
+  if(location.hash==='#mapa'){location.replace('mapa.html');return;}
   const t=(location.hash||'#condicoes').slice(1),ok=['condicoes','semana','mapa','cameras'].includes(t)?t:'condicoes';
   document.querySelectorAll('.tab').forEach(el=>el.hidden=el.id!=='tab-'+ok);
   document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.tab===ok?'page':'false'));
