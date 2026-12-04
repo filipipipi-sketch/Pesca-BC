@@ -85,12 +85,13 @@ window.PD_SUPABASE = {
     }
     const nome = A.perfil ? A.perfil.apelido : 'Minha conta';
     wrap.innerHTML = `<button type="button" class="pd-btn au-btn" aria-expanded="false" aria-haspopup="true" id="auConta">${esc(nome)}</button>
-<div class="au-drop" id="auDrop"><small>${esc(A.user.email || '')}</small><button type="button" data-a="perfil">Editar apelido</button><button type="button" data-a="sair">Sair</button></div>`;
+<div class="au-drop" id="auDrop"><small>${esc(A.user.email || '')}</small><button type="button" data-a="perfil">Editar apelido</button>${A.perfil && ['dono', 'moderador'].includes(A.perfil.papel) ? `<button type="button" data-a="mod">Moderar</button>` : ''}<button type="button" data-a="sair">Sair</button></div>`;
     const btn = wrap.querySelector('#auConta'), drop = wrap.querySelector('#auDrop');
     btn.onclick = e => { e.stopPropagation(); const o = drop.classList.toggle('open'); btn.setAttribute('aria-expanded', o); };
     document.addEventListener('click', () => { drop.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); });
     drop.querySelector('[data-a=sair]').onclick = async () => { const c = await lib(); await c.auth.signOut(); apply(null); };
     drop.querySelector('[data-a=perfil]').onclick = () => perfilModal();
+    const mod = drop.querySelector('[data-a=mod]'); if (mod) mod.onclick = () => { location.href = B + 'moderar.html'; };
   }
 
   function modal(html) {

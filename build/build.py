@@ -455,7 +455,7 @@ def build_pontos():
 <p class="meta">Maré calculada pela tábua do Porto de Itajaí. <a href="../condicoes.html">Painel completo com índice de pesca e 7 dias</a>{cam}</p></section>
 {sec_dicas}
 {sec_acesso}
-<section class="pt-sec"><h2 class="pd-h2">Capturas da comunidade</h2><div class="pt-soon"><b>Em breve</b><span>Pescadores com login vão poder registrar capturas com foto aqui, e a comunidade confirma.</span></div></section>
+<section class="pt-sec"><h2 class="pd-h2">Capturas da comunidade</h2><div id="capturas"><p class="meta">Carregando capturas…</p></div></section>
 <div class="pt-safe"><b>Segurança:</b> com ondas acima de 2 m ou rajadas fortes, evite pedras e a ponta de molhes. <a href="../blog/seguranca-no-molhe-e-no-costao.html">Guia de segurança no costão</a></div>
 </div>
 <aside class="pt-side">
@@ -467,12 +467,20 @@ def build_pontos():
 </aside></div>
 </div></main>
 """
-        extra_js = (f'<script>window.PD_PONTO={json.dumps({"id": p["id"], "lat": p["lat"], "lon": p["lon"]})};</script>'
+        extra_js = (f'<script>window.PD_PONTO={json.dumps({"id": p["id"], "nome": p["nome"], "lat": p["lat"], "lon": p["lon"]}, ensure_ascii=False)};window.PD_ESPECIES_PONTO={json.dumps([{"id": e["id"], "nome": e["nome"]} for e in es], ensure_ascii=False)};window.PD_TODAS_ESPECIES={json.dumps([{"id": e["id"], "nome": e["nome"]} for e in ESPECIES], ensure_ascii=False)};</script>'
                     f'<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>'
-                    f'<script src="{b}assets/mare.js"></script><script src="{b}assets/ponto.js"></script><script src="{b}assets/japeguei.js"></script>' + COPY_JS)
+                    f'<script src="{b}assets/mare.js"></script><script src="{b}assets/ponto.js"></script><script src="{b}assets/japeguei.js"></script><script src="{b}assets/capturas.js"></script>' + COPY_JS)
         s += footer(b, extra_js)
         write(f'pontos/{p["id"]}.html', s)
 
+def build_moderar():
+    s = head("Moderação", "Área de moderação do PescaDicas.", "moderar.html", "", noindex=True)
+    s += header("", "")
+    s += """<main id="conteudo"><div class="wrap" style="padding:28px 0 60px"><header class="art-head"><span class="cat">Comunidade</span><h1>Moderação</h1><p class="sub">Aprove as capturas e sugestões antes de aparecerem no site.</p></header><div id="mod"><p class="meta">Carregando…</p></div></div></main>
+"""
+    s += footer("", f'<script>window.PD_TODAS_ESPECIES={json.dumps([{"id": e["id"], "nome": e["nome"]} for e in ESPECIES], ensure_ascii=False)};window.PD_PONTOS={json.dumps([{"id": x["id"], "nome": x["nome"]} for x in PONTOS], ensure_ascii=False)};</script><script src="assets/moderar.js"></script>')
+    write("moderar.html", s)
+
 if __name__ == "__main__":
-    build_home(); build_panel(); build_blog(); build_faq(); build_pages(); patch_contact(); build_mapa(); build_pontos(); build_support()
+    build_home(); build_panel(); build_blog(); build_faq(); build_pages(); patch_contact(); build_mapa(); build_pontos(); build_moderar(); build_support()
     print("ok")

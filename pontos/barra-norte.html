@@ -37,7 +37,7 @@
 <p class="meta">Maré calculada pela tábua do Porto de Itajaí. <a href="../condicoes.html">Painel completo com índice de pesca e 7 dias</a> · <a href="../condicoes.html#cameras">Câmera ao vivo</a></p></section>
 
 <section class="pt-sec"><h2 class="pd-h2">Acesso</h2><p>Pelo extremo norte da Avenida Atlântica.</p></section>
-<section class="pt-sec"><h2 class="pd-h2">Capturas da comunidade</h2><div class="pt-soon"><b>Em breve</b><span>Pescadores com login vão poder registrar capturas com foto aqui, e a comunidade confirma.</span></div></section>
+<section class="pt-sec"><h2 class="pd-h2">Capturas da comunidade</h2><div id="capturas"><p class="meta">Carregando capturas…</p></div></section>
 <div class="pt-safe"><b>Segurança:</b> com ondas acima de 2 m ou rajadas fortes, evite pedras e a ponta de molhes. <a href="../blog/seguranca-no-molhe-e-no-costao.html">Guia de segurança no costão</a></div>
 </div>
 <aside class="pt-side">
@@ -61,6 +61,6 @@
 <div class="cookie" id="cookie" role="dialog" aria-label="Cookies"><p>Usamos cookies para medir o uso do site e exibir anúncios, inclusive do Google. Você escolhe se os anúncios podem ser personalizados. <a href="../cookies.html">Saiba mais</a>.</p><div class="row"><button class="ok" type="button" data-c="all">Aceitar todos</button><button type="button" data-c="essential">Só essenciais</button></div></div>
 <script src="../assets/site.js"></script>
 <script src="../assets/auth.js"></script>
-<script>window.PD_PONTO={"id": "barra-norte", "lat": -26.973385, "lon": -48.630718};</script><script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="../assets/mare.js"></script><script src="../assets/ponto.js"></script><script src="../assets/japeguei.js"></script><script>{const b=document.getElementById('ptCopy');b&&b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById('ptCoord').textContent);b.textContent='Copiado';}catch(e){b.textContent='Selecione e copie';}setTimeout(()=>b.textContent='Copiar coordenadas',2500);});}</script>
+<script>window.PD_PONTO={"id": "barra-norte", "nome": "Barra Norte", "lat": -26.973385, "lon": -48.630718};window.PD_ESPECIES_PONTO=[];window.PD_TODAS_ESPECIES=[{"id": "robalo", "nome": "Robalo"}, {"id": "espada", "nome": "Peixe-espada"}, {"id": "bagre", "nome": "Bagre"}, {"id": "anchova", "nome": "Anchova"}, {"id": "tainha", "nome": "Tainha"}, {"id": "corvina", "nome": "Corvina"}];</script><script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="../assets/mare.js"></script><script src="../assets/ponto.js"></script><script src="../assets/japeguei.js"></script><script src="../assets/capturas.js"></script><script>{const b=document.getElementById('ptCopy');b&&b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById('ptCoord').textContent);b.textContent='Copiado';}catch(e){b.textContent='Selecione e copie';}setTimeout(()=>b.textContent='Copiar coordenadas',2500);});}</script>
 </body>
 </html>
