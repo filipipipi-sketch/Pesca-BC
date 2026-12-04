@@ -52,9 +52,63 @@ ${c.observacao ? `<p class="cap-obs">“${esc(c.observacao)}”</p>` : '<p class
 <span class="meta">${esc(s.perfis ? s.perfis.apelido : '')}${s.lat ? ` · <a href="https://www.google.com/maps?q=${s.lat},${s.lon}" target="_blank" rel="noopener">${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}</a>` : ''}${(s.especies || []).length ? ' · ' + esc(s.especies.map(e => nome(ESP, e)).join(', ')) : ''}</span>
 ${s.foto_path ? `<a href="${foto(s.foto_path)}" target="_blank" rel="noopener"><img class="mod-sug-foto" src="${foto(s.foto_path)}" alt="Foto do lugar" loading="lazy"></a>` : ''}${s.cidade || s.tipo_ponto ? `<span class="meta">${esc([s.cidade, s.tipo_ponto].filter(Boolean).join(' · '))}</span>` : ''}
 ${s.comentario ? `<p>${esc(s.comentario)}</p>` : ''}<div class="mod-chk"><b>Confira:</b> o marcador está no lugar certo (abra no mapa) · o nome e os peixes fazem sentido · o acesso é permitido.</div><div class="cap-a"><button class="pd-btn pri" data-g="${s.id}" data-s="aprovada">Aprovar</button><button class="pd-btn" data-g="${s.id}" data-s="recusada">Recusar</button></div></div>`).join('') : '<p class="meta">Nenhuma sugestão nova.</p>';
+      h += `<section class="mod-feitas" id="modFeitas"><div class="pn-head" style="margin-top:36px"><h2 class="pd-h2">Capturas já moderadas</h2>
+<div class="mod-seg" role="group" aria-label="Mostrar"><button type="button" data-ver="publicadas" aria-pressed="true">Publicadas</button><button type="button" data-ver="recusadas" aria-pressed="false">Recusadas</button></div></div>
+<div class="mod-filtros"><input type="search" class="mc-in" id="mfBusca" placeholder="Buscar por apelido, isca ou descrição" aria-label="Buscar">
+<select class="mc-in" id="mfPonto" aria-label="Ponto"><option value="">Todos os pontos</option>${PT.map(p => `<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('')}</select>
+<select class="mc-in" id="mfEsp" aria-label="Espécie"><option value="">Todas as espécies</option>${ESP.map(e => `<option value="${esc(e.id)}">${esc(e.nome)}</option>`).join('')}</select></div>
+<div id="mfLista"><p class="meta">Carregando…</p></div></section>`;
       box.innerHTML = h;
+      carregarFeitas();
     } catch (e) { box.innerHTML = '<p>Não foi possível carregar: ' + esc(e.message) + '</p>'; }
   }
+
+  // ---------- capturas já publicadas ou recusadas ----------
+  let feitas = [], ver = 'publicadas';
+  async function carregarFeitas() {
+    const el = document.getElementById('mfLista'); if (!el) return;
+    el.innerHTML = '<p class="meta">Carregando…</p>';
+    const st = ver === 'publicadas' ? 'in.(publicada,confirmada)' : 'eq.recusada';
+    try { feitas = await A.rest('capturas?select=*,perfis!capturas_usuario_id_fkey(apelido)&status=' + st + '&order=criado_em.desc&limit=300'); }
+    catch (e) { el.innerHTML = '<p>Não foi possível carregar: ' + esc(e.message) + '</p>'; return; }
+    filtrar();
+  }
+  function filtrar() {
+    const el = document.getElementById('mfLista'); if (!el) return;
+    const q = (document.getElementById('mfBusca').value || '').toLowerCase(), pt = document.getElementById('mfPonto').value, es = document.getElementById('mfEsp').value;
+    const l = feitas.filter(c => (!pt || c.ponto_id === pt) && (!es || c.especie_id === es) &&
+      (!q || [c.perfis && c.perfis.apelido, c.isca, c.montagem, c.observacao].join(' ').toLowerCase().includes(q)));
+    el.innerHTML = l.length ? `<p class="meta">${l.length} captura${l.length > 1 ? 's' : ''}</p><div class="cap-grid">${l.map(c => `<article class="cap" data-feita="${c.id}">
+<a href="${foto(c.foto_path)}" target="_blank" rel="noopener"><img src="${foto(c.foto_path)}" alt="" loading="lazy"></a>
+<div class="cap-b"><div class="cap-h"><b>${esc(nome(ESP, c.especie_id))}</b>${c.status === 'confirmada' ? '<span class="cap-selo">✓ Confirmada</span>' : ''}${c.privacidade === 'privada' ? '<span class="mod-tag">privada</span>' : ''}</div>
+<span class="meta">${esc(c.perfis ? c.perfis.apelido : '')} · <a href="pontos/${encodeURIComponent(c.ponto_id)}.html" target="_blank">${esc(nome(PT, c.ponto_id))}</a> · ${quando(c.capturado_em)}</span>
+${c.observacao ? `<p class="cap-obs">${esc(c.observacao)}</p>` : ''}${c.status === 'recusada' && c.motivo_recusa ? `<p class="cap-motivo"><b>Motivo:</b> ${esc(c.motivo_recusa)}</p>` : ''}
+<div class="cap-a"><button class="pd-btn" data-f="editar">Editar</button>${c.status === 'recusada' ? '<button class="pd-btn" data-f="publicar">Publicar</button>' : '<button class="pd-btn" data-f="ocultar">Tirar do ar</button>'}<button class="pd-btn mod-del" data-f="apagar">Apagar</button></div></div></article>`).join('')}</div>`
+      : `<p class="meta">Nenhuma captura ${ver === 'publicadas' ? 'publicada' : 'recusada'}${q || pt || es ? ' com esses filtros' : ''}.</p>`;
+  }
+  box.addEventListener('input', e => { if (e.target.id === 'mfBusca') filtrar(); });
+  box.addEventListener('change', e => { if (e.target.id === 'mfPonto' || e.target.id === 'mfEsp') filtrar(); });
+  box.addEventListener('click', async e => {
+    const sg = e.target.closest('[data-ver]');
+    if (sg) { ver = sg.dataset.ver; box.querySelectorAll('[data-ver]').forEach(b => b.setAttribute('aria-pressed', b === sg)); carregarFeitas(); return; }
+    const b = e.target.closest('[data-f]'); if (!b) return;
+    const art = b.closest('[data-feita]'), c = feitas.find(x => x.id === art.dataset.feita);
+    try {
+      if (b.dataset.f === 'editar') PDRegistrar.abrir(c.ponto_id, c);
+      else if (b.dataset.f === 'ocultar') {
+        const m = prompt('Motivo para tirar do ar (o autor vai ver):', 'Retirada pela moderação'); if (m === null) return;
+        b.disabled = true; await patch(c.id, { status: 'recusada', motivo_recusa: (m.trim() || 'Retirada pela moderação').slice(0, 300) }); art.remove();
+      }
+      else if (b.dataset.f === 'publicar') { b.disabled = true; await patch(c.id, { status: 'publicada' }); art.remove(); }
+      else if (b.dataset.f === 'apagar') {
+        if (!confirm('Apagar esta captura de vez? A foto também será apagada e não dá para desfazer.')) return;
+        b.disabled = true;
+        await A.rest('capturas?id=eq.' + c.id, { method: 'DELETE' });
+        try { (await A.client()).storage.from('fotos').remove([c.foto_path]); } catch (err) {}
+        art.remove(); feitas = feitas.filter(x => x.id !== c.id);
+      }
+    } catch (err) { b.disabled = false; alert('Não deu certo: ' + err.message); }
+  });
 
   const patch = (id, body) => A.rest('capturas?id=eq.' + id, { method: 'PATCH', body: JSON.stringify(body) });
 
